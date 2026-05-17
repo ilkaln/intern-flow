@@ -1,23 +1,20 @@
 package crypto_test
 
 import (
-	"intern-flow/internal/crypto"
 	"testing"
 
+	"intern-flow/internal/crypto"
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Тестирование генерации токенов безопасности
 func TestGenerateSecureToken(t *testing.T) {
 	t.Run("Default length restriction", func(t *testing.T) {
 		token, err := crypto.GenerateSecureToken(10)
 		if err != nil {
 			t.Fatalf("Failed generating secure token: %v", err)
 		}
-		// Так как мы передали 10, функция должна принудительно использовать SecureTokenLength (32).
-		// В шестнадцатеричном формате (hex) длина строки совпадает с переданным количеством символов.
 		if len(token) != crypto.MinSecureTokenLength {
-			t.Errorf("Ожидали длину токена %d, получили %d", crypto.MinSecureTokenLength, len(token))
+			t.Errorf("Failed validation: expected length %d, got %d", crypto.MinSecureTokenLength, len(token))
 		}
 	})
 
@@ -25,61 +22,55 @@ func TestGenerateSecureToken(t *testing.T) {
 		requestedLength := 64
 		token, err := crypto.GenerateSecureToken(requestedLength)
 		if err != nil {
-			t.Fatalf("Не ожидали ошибку при генерации токена: %v", err)
+			t.Fatalf("Failed generating secure token: %v", err)
 		}
 		if len(token) != requestedLength {
-			t.Errorf("Ожидали длину токена %d, получили %d", requestedLength, len(token))
+			t.Errorf("Failed validation: expected length %d, got %d", requestedLength, len(token))
 		}
 	})
 }
 
-// Тестирование генерации уникальных ID
 func TestGenerateUniqueID(t *testing.T) {
-	// Генерируем два ID подряд, чтобы проверить их уникальность
 	id1, err := crypto.GenerateUniqueID()
 	if err != nil {
-		t.Fatalf("Ошибка при генерации ID 1: %v", err)
+		t.Fatalf("Failed generating unique ID 1: %v", err)
 	}
 
 	id2, err := crypto.GenerateUniqueID()
 	if err != nil {
-		t.Fatalf("Ошибка при генерации ID 2: %v", err)
+		t.Fatalf("Failed generating unique ID 2: %v", err)
 	}
 
 	if id1 == id2 {
-		t.Errorf("Сгенерированные ID не уникальны! Оба равны %d", id1)
+		t.Errorf("Failed uniqueness check: ID 1 and ID 2 are identical (%d)", id1)
 	}
 
 	if id1 <= 0 || id2 <= 0 {
-		t.Errorf("ID должны быть строго положительными числами. Получили: %d, %d", id1, id2)
+		t.Errorf("Failed bounds check: IDs must be strictly positive, got %d and %d", id1, id2)
 	}
 }
 
-// Тестирование хеширования и проверки паролей через bcrypt
 func TestPasswordHashing(t *testing.T) {
 	password := "Secret123"
 
 	hash, err := crypto.HashPassword(password, bcrypt.DefaultCost)
 	if err != nil {
-		t.Fatalf("Ошибка при хешировании пароля: %v", err)
+		t.Fatalf("Failed hashing password: %v", err)
 	}
 
 	if hash == password {
-		t.Error("Хеш не должен совпадать с исходным паролем!")
+		t.Error("Failed security check: hash matches plain text password")
 	}
 
-	// Проверяем корректный пароль
 	if !crypto.CheckPasswordHash(password, hash) {
-		t.Error("Валидация корректного пароля провалилась")
+		t.Error("Failed password verification with valid password")
 	}
 
-	// Проверяем некорректный пароль
 	if crypto.CheckPasswordHash("WrongPassword123", hash) {
-		t.Error("Система одобрила неверный пароль!")
+		t.Error("Failed security check: system accepted invalid password")
 	}
 }
 
-// Табличный тест для проверки валидации Имени/Фамилии
 func TestValidateNameOrSurname(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -87,23 +78,22 @@ func TestValidateNameOrSurname(t *testing.T) {
 		want  bool
 	}{
 		{"Valid simple name", "Ilya", true},
-		{"Valid double name", "Anka-Mariya", true},
+		{"Valid double name", "Ilya-Ivan", true},
 		{"Invalid empty string", "", false},
 		{"Invalid with spaces", "Ilya Ant", false},
 		{"Invalid with digits", "Ilya123", false},
-		{"Invalid Cyrillic", "Илья", false}, // По ТЗ строго латиница
+		{"Invalid Cyrillic", "Илья", false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := crypto.ValidateNameOrSurname(tt.input); got != tt.want {
-				t.Errorf("ValidateNameOrSurname(%q) = %v; ожидали %v", tt.input, got, tt.want)
+				t.Errorf("Failed validating name %q: got %v, want %v", tt.input, got, tt.want)
 			}
 		})
 	}
 }
 
-// Табличный тест для проверки валидации Username
 func TestValidateUsername(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -114,20 +104,19 @@ func TestValidateUsername(t *testing.T) {
 		{"Valid uppercase", "ADMIN", true},
 		{"Invalid empty", "", false},
 		{"Invalid with space", "ilya 99", false},
-		{"Invalid with hyphen", "ilya-99", false}, // Разрешен только «_», дефис запрещен
+		{"Invalid with hyphen", "ilya-99", false},
 		{"Invalid special characters", "user!", false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := crypto.ValidateUsername(tt.input); got != tt.want {
-				t.Errorf("ValidateUsername(%q) = %v; ожидали %v", tt.input, got, tt.want)
+				t.Errorf("Failed validating username %q: got %v, want %v", tt.input, got, tt.want)
 			}
 		})
 	}
 }
 
-// Табличный тест для проверки валидации Email
 func TestValidateEmail(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -146,27 +135,26 @@ func TestValidateEmail(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := crypto.ValidateEmail(tt.input); got != tt.want {
-				t.Errorf("ValidateEmail(%q) = %v; ожидали %v", tt.input, got, tt.want)
+				t.Errorf("Failed validating email %q: got %v, want %v", tt.input, got, tt.want)
 			}
 		})
 	}
 }
 
-// Табличный тест для проверки валидации пароля по жестким правилам ТЗ
 func TestValidatePassword(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
 		want  bool
 	}{
-		{"Valid password 1", "Ab12", true},               // Минимальная граница (4 символа, есть все группы)
-		{"Valid password 2", "Password12345678", true},   // Максимальная граница (16 символов, есть все группы)
-		{"Invalid too short", "Ab1", false},              // 3 символа
-		{"Invalid too long", "Ab123456789012345", false}, // 17 символов
+		{"Valid password 1", "Ab12", true},
+		{"Valid password 2", "Password12345678", true},
+		{"Invalid too short", "Ab1", false},
+		{"Invalid too long", "Ab123456789012345", false},
 		{"Invalid no digits", "Password", false},
 		{"Invalid no uppercase", "password123", false},
 		{"Invalid no lowercase", "PASSWORD123", false},
-		{"Invalid forbidden symbols", "Pass123!", false}, // Восклицательный знак запрещен по ТЗ
+		{"Invalid forbidden symbols", "Pass123!", false},
 		{"Invalid spaces", "Pass 123", false},
 		{"Invalid Cyrillic", "Пароль1", false},
 	}
@@ -174,7 +162,7 @@ func TestValidatePassword(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := crypto.ValidatePassword(tt.input); got != tt.want {
-				t.Errorf("ValidatePassword(%q) = %v; ожидали %v", tt.input, got, tt.want)
+				t.Errorf("Failed validating password %q: got %v, want %v", tt.input, got, tt.want)
 			}
 		})
 	}
