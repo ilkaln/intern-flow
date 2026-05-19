@@ -93,17 +93,17 @@ func (s *Storage) RemoveTaskFromTrackByID(ctx context.Context, trackID, taskID i
 		if err == sql.ErrNoRows {
 			return nil
 		}
-		return fmt.Errorf("Failed geting task position: %w", err)
+		return fmt.Errorf("Failed request to database - find position: %w", err)
 	}
 
 	_, err = tx.ExecContext(ctx, removeTaskFromTrackByIDQuery, trackID, taskID)
 	if err != nil {
-		return fmt.Errorf("Failed removing task from track: %w", err)
+		return fmt.Errorf("Failed request to database - remove: %w", err)
 	}
 
 	_, err = tx.ExecContext(ctx, reorderTasksTrackQuery, trackID, position)
 	if err != nil {
-		return fmt.Errorf("Failed reordering tasks in track: %w", err)
+		return fmt.Errorf("Failed request to database - reorder: %w", err)
 	}
 
 	return tx.Commit()
@@ -118,12 +118,12 @@ func (s *Storage) RemoveTaskFromTrackByPosition(ctx context.Context, trackID int
 
 	_, err = tx.ExecContext(ctx, removeTaskFromTrackByPositionQuery, trackID, position)
 	if err != nil {
-		return fmt.Errorf("Failed to remove task by position: %w", err)
+		return fmt.Errorf("Failed request to database - remove: %w", err)
 	}
 
 	_, err = tx.ExecContext(ctx, reorderTasksTrackQuery, trackID, position)
 	if err != nil {
-		return fmt.Errorf("Failed to reorder tasks in track: %w", err)
+		return fmt.Errorf("Failed request to database - reorder: %w", err)
 	}
 
 	return tx.Commit()
@@ -135,7 +135,7 @@ func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 
 	}
 	_, err := s.db.ExecContext(ctx, swapTasksTrackQuery, trackID, pos1, pos2)
 	if err != nil {
-		return fmt.Errorf("Failed swap of tasks positions: %w", err)
+		return fmt.Errorf("Failed request to database: %w", err)
 	}
 	return nil
 }
@@ -163,17 +163,17 @@ func (s *Storage) RemoveTrackFromCourseByID(ctx context.Context, courseID, track
 		if err == sql.ErrNoRows {
 			return nil
 		}
-		return fmt.Errorf("Failed geting track position: %w", err)
+		return fmt.Errorf("Failed request to database - find position: %w", err)
 	}
 
 	_, err = tx.ExecContext(ctx, removeTrackFromCourseByIDQuery, courseID, trackID)
 	if err != nil {
-		return fmt.Errorf("Failed removing track from course: %w", err)
+		return fmt.Errorf("Failed request to database - remove: %w", err)
 	}
 
 	_, err = tx.ExecContext(ctx, reorderTracksCourseQuery, courseID, position)
 	if err != nil {
-		return fmt.Errorf("Failed reordering tracks in course: %w", err)
+		return fmt.Errorf("Failed request to database - reorder: %w", err)
 	}
 
 	return tx.Commit()
@@ -188,12 +188,12 @@ func (s *Storage) RemoveTrackFromCourseByPosition(ctx context.Context, courseID 
 
 	_, err = tx.ExecContext(ctx, removeTrackFromCourseByPositionQuery, courseID, position)
 	if err != nil {
-		return fmt.Errorf("Failed removeing track from course by position: %w", err)
+		return fmt.Errorf("Failed request to database: %w", err)
 	}
 
 	_, err = tx.ExecContext(ctx, reorderTracksCourseQuery, courseID, position)
 	if err != nil {
-		return fmt.Errorf("Failed to reorder tracks in course: %w", err)
+		return fmt.Errorf("Failed request to database: %w", err)
 	}
 
 	return tx.Commit()
@@ -205,7 +205,7 @@ func (s *Storage) SwapTracksCourse(ctx context.Context, courseID int64, pos1, po
 	}
 	_, err := s.db.ExecContext(ctx, swapTracksCourseQuery, courseID, pos1, pos2)
 	if err != nil {
-		return fmt.Errorf("Failed swap of tracks positions: %w", err)
+		return fmt.Errorf("Failed request to database: %w", err)
 	}
 	return nil
 }
