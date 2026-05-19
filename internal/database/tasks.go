@@ -43,10 +43,8 @@ func (s *Storage) AddTask(ctx context.Context, task *models.Task) error {
 
 	task.CreationTime = time.Now()
 
-	var (
-		answerDataJSON  []byte
-		attachmentsJSON []byte
-	)
+	var answerDataJSON  []byte
+	attachmentsJSON := []byte("[]")
 
 	if task.AnswerData != nil {
 		answerDataJSON, err = json.Marshal(task.AnswerData)
@@ -126,8 +124,9 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 	var (
 		err             error
 		answerDataJSON  []byte
-		attachmentsJSON []byte
 	)
+	
+	attachmentsJSON := []byte("[]")
 
 	if task.AnswerData != nil {
 		bytes, err := json.Marshal(task.AnswerData)
