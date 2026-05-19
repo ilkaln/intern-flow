@@ -71,6 +71,3 @@ func (s *Storage) RunMigrations() error {
 	return nil
 }
 
-func (s *Storage) AddUser() error {
-	return s.db.Close()
-}
