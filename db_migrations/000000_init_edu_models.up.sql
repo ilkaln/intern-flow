@@ -6,6 +6,7 @@ CREATE TYPE task_type_enum AS ENUM ('quiz', 'multiquiz', 'shortanswer' 'longansw
 
 CREATE TABLE IF NOT EXISTS tasks (
     task_id BIGINT PRIMARY KEY,
+    creator_id BIGINT NOT NULL,
     name VARCHAR(128) NOT NULL,
     description TEXT,
     type task_type_enum NOT NULL,
@@ -15,6 +16,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     attachments JSONB NOT NULL DEFAULT '[]',
     creation_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    CONSTRAINT fk_tracks_creator FOREIGN KEY (creator_id) REFERENCES users(user_id) ON DELETE RESTRICT,
     CONSTRAINT check_quiz_data_presence CHECK (
         ((type = 'quiz' OR type = 'multiquiz') AND answer_data IS NOT NULL) OR
         ((type != 'quiz' AND type != 'multiquiz') AND answer_data IS NULL)
@@ -23,18 +25,24 @@ CREATE TABLE IF NOT EXISTS tasks (
 
 CREATE TABLE IF NOT EXISTS tracks (
     track_id BIGINT PRIMARY KEY,
+    creator_id BIGINT NOT NULL,
     name VARCHAR(256) NOT NULL,
     description TEXT,
     attachments JSONB NOT NULL DEFAULT '[]',
-    creation_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    creation_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_tracks_creator FOREIGN KEY (creator_id) REFERENCES users(user_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS courses (
     course_id BIGINT PRIMARY KEY,
+    creator_id BIGINT NOT NULL,
     name VARCHAR(256) NOT NULL,
     description TEXT,
     attachments JSONB NOT NULL DEFAULT '[]',
-    creation_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    creation_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_сщгкыу_creator FOREIGN KEY (creator_id) REFERENCES users(user_id) ON DELETE RESTRICT
 );
 
 
@@ -57,8 +65,7 @@ CREATE TABLE IF NOT EXISTS course_tracks (
 
 --INDEXES
 
-
-CREATE INDEX IF NOT EXISTS idx_entity_files_file ON entity_files(file_id);
+CREATE INDEX IF NOT EXISTS idx_tracks_creator ON tracks(creator_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_track_task ON tasks_track(task_id);
 CREATE INDEX IF NOT EXISTS idx_tracks_course_track ON tracks_course(track_id);
 

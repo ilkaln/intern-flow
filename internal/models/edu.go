@@ -23,6 +23,7 @@ type Attachment struct {
 
 type Task struct {
 	TaskID       int64        `json:"task_id"`
+	CreatorID    int64        `json:"creator_id"`
 	Name         string       `json:"name"`
 	Description  string       `json:"description"`
 	Type         TaskType     `json:"type"`
@@ -34,17 +35,19 @@ type Task struct {
 }
 
 type Track struct {
-	TrackID     int64  `json:"track_id"`
-	Name        string `json:"name"`
-	Description string `json:"descriprion"`
+	TrackID      int64        `json:"track_id"`
+	CreatorID    int64        `json:"creator_id"`
+	Name         string       `json:"name"`
+	Description  string       `json:"descriprion"`
 	Attachments  []Attachment `json:"attachments"`
 	CreationTime time.Time    `json:"creation_time"`
 }
 
 type Course struct {
-	CourseID    int64  `json:"course_id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
+	CourseID     int64        `json:"course_id"`
+	CreatorID    int64        `json:"creator_id"`
+	Name         string       `json:"name"`
+	Description  string       `json:"description"`
 	Attachments  []Attachment `json:"attachments"`
 	CreationTime time.Time    `json:"creation_time"`
 }

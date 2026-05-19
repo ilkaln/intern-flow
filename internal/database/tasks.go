@@ -11,12 +11,12 @@ import (
 
 const (
 	addTaskQuery string = `
-		INSERT INTO tasks (task_id, name, description, type, content, condition, answer_data, attachments, creation_time)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
+		INSERT INTO tasks (task_id, creator_id name, description, type, content, condition, answer_data, attachments, creation_time)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
 	`
 
 	getTaskByIDQuery string = `
-		SELECT task_id, name, description, type, content, condition, answer_data, attachments, creation_time
+		SELECT task_id, creator_id, name, description, type, content, condition, answer_data, attachments, creation_time
 		FROM tasks
 		WHERE task_id = $1;
 	`
@@ -62,6 +62,7 @@ func (s *Storage) AddTask(ctx context.Context, task *models.Task) error {
 
 	_, err = s.db.ExecContext(ctx, addTaskQuery,
 		task.TaskID,
+		task.CreatorID,
 		task.Name,
 		task.Description,
 		task.Type,
@@ -88,6 +89,7 @@ func (s *Storage) GetTaskByID(ctx context.Context, taskID int64) (*models.Task, 
 
 	err := s.db.QueryRowContext(ctx, getTaskByIDQuery, taskID).Scan(
 		&task.TaskID,
+		&task.CreatorID,
 		&task.Name,
 		&task.Description,
 		&task.Type,
@@ -125,7 +127,7 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 		err             error
 		answerDataJSON  []byte
 	)
-	
+
 	attachmentsJSON := []byte("[]")
 
 	if task.AnswerData != nil {

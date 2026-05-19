@@ -11,12 +11,12 @@ import (
 
 const (
 	addTrackQuery string = `
-		INSERT INTO tracks (track_id, name, description, attachments, creation_time)
-		VALUES ($1, $2, $3, $4, $5);
+		INSERT INTO tracks (track_id, creator_id, name, description, attachments, creation_time)
+		VALUES ($1, $2, $3, $4, $5, $6);
 	`
 
 	getTrackByIDQuery string = `
-		SELECT track_id, name, description, attachments, creation_time
+		SELECT track_id, creator_id,  name, description, attachments, creation_time
 		FROM tracks
 		WHERE track_id = $1;
 	`
@@ -54,6 +54,7 @@ func (s *Storage) AddTrack(ctx context.Context, track *models.Track) error {
 
 	_, err = s.db.ExecContext(ctx, addTrackQuery,
 		track.TrackID,
+		track.CreatorID,
 		track.Name,
 		track.Description,
 		attachmentsJSON,
@@ -75,6 +76,7 @@ func (s *Storage) GetTrackByID(ctx context.Context, trackID int64) (*models.Trac
 
 	err := s.db.QueryRowContext(ctx, getTrackByIDQuery, trackID).Scan(
 		&track.TrackID,
+		&track.CreatorID,
 		&track.Name,
 		&track.Description,
 		&attachmentsBytes,

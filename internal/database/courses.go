@@ -11,12 +11,12 @@ import (
 
 const (
 	addCourseQuery string = `
-		INSERT INTO courses (course_id, name, description, attachments, creation_time)
-		VALUES ($1, $2, $3, $4, $5);
+		INSERT INTO courses (course_id, creator_id, name, description, attachments, creation_time)
+		VALUES ($1, $2, $3, $4, $5, $6);
 	`
 
 	getCourseByIDQuery string = `
-		SELECT course_id, name, description, attachments, creation_time
+		SELECT course_id, creator_id, name, description, attachments, creation_time
 		FROM courses
 		WHERE course_id = $1;
 	`
@@ -42,7 +42,7 @@ func (s *Storage) AddCourse(ctx context.Context, course *models.Course) error {
 	}
 
 	course.CreationTime = time.Now()
-	
+
 	attachmentsJSON := []byte("[]")
 
 	if course.Attachments != nil {
@@ -54,6 +54,7 @@ func (s *Storage) AddCourse(ctx context.Context, course *models.Course) error {
 
 	_, err = s.db.ExecContext(ctx, addCourseQuery,
 		course.CourseID,
+		course.CreatorID,
 		course.Name,
 		course.Description,
 		attachmentsJSON,
@@ -75,6 +76,7 @@ func (s *Storage) GetCourseByID(ctx context.Context, courseID int64) (*models.Co
 
 	err := s.db.QueryRowContext(ctx, getCourseByIDQuery, courseID).Scan(
 		&course.CourseID,
+		&course.CreatorID,
 		&course.Name,
 		&course.Description,
 		&attachmentsBytes,
