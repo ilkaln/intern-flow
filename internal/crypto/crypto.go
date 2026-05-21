@@ -15,9 +15,12 @@ const (
 	MinPasswordLength    = 4
 	MaxPasswordLength    = 16
 	MinSecureTokenLength = 32
+	MinInviteTokenLength = 32
 	IDModulTime          = 1e12
 	IDRandomMax          = 1e5
 	DefaultHashCost      = bcrypt.DefaultCost
+
+	inviteCharset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 )
 
 // GENERATORS
@@ -45,6 +48,23 @@ func GenerateUniqueID() (int64, error) {
 
 	uniqueID := (now%IDModulTime)*IDRandomMax + randomNum.Int64()
 	return uniqueID, nil
+}
+
+func GenerateInviteCode(length int) (string, error) {
+	length = max(MinInviteTokenLength, length)
+
+	code := make([]byte, length)
+	charsetLength := big.NewInt(int64(len(inviteCharset)))
+
+	for i := 0; i < length; i++ {
+		randomIndex, err := rand.Int(rand.Reader, charsetLength)
+		if err != nil {
+			return "", fmt.Errorf("Failed generation crypto random number: %w", err)
+		}
+		code[i] = inviteCharset[randomIndex.Int64()]
+	}
+
+	return string(code), nil
 }
 
 func HashPassword(password string, cost int) (string, error) {
