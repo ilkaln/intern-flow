@@ -13,10 +13,7 @@ import (
 )
 
 var (
-	ErrInvalidInput    = errors.New("invalid input data")
-	ErrUserExists      = errors.New("user with this username or email already exists")
-	ErrInvalidAdminKey = errors.New("invalid admin registration key")
-	ErrInvalidAuth     = errors.New("invalid username or password")
+	ErrInvalidInput error = errors.New("invalid input user data")
 )
 
 func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword string) error {
@@ -36,11 +33,19 @@ func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword st
 		return fmt.Errorf("Found users with the same email")
 	}
 
+	userID, err := crypto.GenerateUniqueID()
+	if err != nil {
+		return fmt.Errorf("Failed generation ID: %w", err)
+	}
+
 	hash, err := crypto.HashPassword(rawPassword, crypto.DefaultHashCost)
 	if err != nil {
 		return fmt.Errorf("Failed securing password by hash: %w", err)
 	}
+
+	user.UserID = userID
 	user.PasswordHash = hash
+	user.RegTime = time.Now()
 
 	if err = e.store.AddUser(ctx, user); err != nil {
 		return fmt.Errorf("User did not add: %w", err)

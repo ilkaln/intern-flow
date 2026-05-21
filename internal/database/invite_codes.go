@@ -1,0 +1,201 @@
+package database
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"intern-flow/internal/models"
+
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+const (
+	addInviteCodeQuery string = `
+		INSERT INTO invite_codes (code, creator_id, course_id, target_role, expires_at, activations_left)
+		VALUES ($1, $2, $3, $4, $5);
+	`
+
+	deleteInviteCodeQuery string = `
+		DELETE FROM invite_codes 
+		WHERE code = $1;
+	`
+
+	getInviteCodesByCreatorIDQuery string = `
+		SELECT code, creator_id, course_id, target_role, expires_at, activations_left
+		FROM invite_codes
+		WHERE creator_id = $1;
+	`
+
+	getInviteCodesByCourseIDQuery string = `
+		SELECT code, creator_id, course_id, target_role, expires_at, activations_left
+		FROM invite_codes
+		WHERE course_id = $1;
+	`
+
+	clearUnactiveInviteCodesQuery string = `
+		DELETE FROM invite_codes WHERE expires_at < NOW();
+	`
+
+	activateInviteCodeQuery string = `
+		UPDATE invite_codes
+		SET activations_left = activations_left - 1
+		WHERE code = $1 AND expires_at > NOW() AND activations_left > 0
+		RETURNING code, course_id, target_role, expires_at, activations_left;
+	`
+
+	logInviteCodeActivationQuery string = `
+		INSERT INTO invite_activation_history (code, user_id) 
+		VALUES ($1, $2);
+	`
+)
+
+func (s *Storage) ClearUnactiveInviteCodes(ctx context.Context) error {
+
+	if _, err := s.db.ExecContext(ctx, clearUnactiveInviteCodesQuery); err != nil {
+		return fmt.Errorf("Failed request to database: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Storage) AddInviteCode(ctx context.Context, invite *models.InviteCode) error {
+
+	if _, err := s.db.ExecContext(ctx, addInviteCodeQuery,
+		invite.Code,
+		invite.CreatorID,
+		invite.CourseID,
+		string(invite.TargetRole),
+		invite.ExpiresAt,
+		invite.ActivationsLeft,
+	); err != nil {
+		return fmt.Errorf("Failed request to database: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Storage) DeleteInviteCodeQuery(ctx context.Context, tx *sql.Tx, code string) error {
+	if _, err := tx.ExecContext(ctx, deleteInviteCodeQuery, code); err != nil {
+		return fmt.Errorf("Failed request to database: %w", err)
+	}
+	return nil
+}
+
+func (s *Storage) GetInviteCodesByCreatorID(ctx context.Context, creator_id int64) ([]models.InviteCode, error) {
+
+	rows, err := s.db.QueryContext(ctx, getInviteCodesByCreatorIDQuery, creator_id)
+	if err != nil {
+		return nil, fmt.Errorf("Failed request to database: %w", err)
+	}
+	defer rows.Close()
+
+	var inviteCodes []models.InviteCode
+
+	for rows.Next() {
+		var c models.InviteCode
+		if err := rows.Scan(
+			&c.Code,
+			&c.CreatorID,
+			&c.CourseID,
+			&c.TargetRole,
+			&c.ExpiresAt,
+			&c.ActivationsLeft,
+		); err != nil {
+			return nil, fmt.Errorf("Failed scaning invite code: %w", err)
+		}
+		inviteCodes = append(inviteCodes, c)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("Rows iteration error: %w", err)
+	}
+
+	return inviteCodes, nil
+}
+
+func (s *Storage) GetInviteCodesByCourseID(ctx context.Context, course_id int64) ([]models.InviteCode, error) {
+
+	rows, err := s.db.QueryContext(ctx, getInviteCodesByCourseIDQuery, course_id)
+	if err != nil {
+		return nil, fmt.Errorf("Failed request to database: %w", err)
+	}
+	defer rows.Close()
+
+	var inviteCodes []models.InviteCode
+
+	for rows.Next() {
+		var c models.InviteCode
+		if err := rows.Scan(
+			&c.Code,
+			&c.CreatorID,
+			&c.CourseID,
+			&c.TargetRole,
+			&c.ExpiresAt,
+			&c.ActivationsLeft,
+		); err != nil {
+			return nil, fmt.Errorf("Failed scaning invite code: %w", err)
+		}
+		inviteCodes = append(inviteCodes, c)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("Rows iteration error: %w", err)
+	}
+
+	return inviteCodes, nil
+}
+
+func (s *Storage) LogInviteCodeActivation(ctx context.Context, tx *sql.Tx, userID int64, code string) error {
+	if _, err := tx.ExecContext(ctx, logInviteCodeActivationQuery, code, userID); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return fmt.Errorf("already activated")
+		}
+		return fmt.Errorf("Failed request to database: %w", err)
+	}
+	return nil
+}
+
+func (s *Storage) UseInviteCode(ctx context.Context, userID int64, code string) (*models.InviteCode, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("Failed starting of transaction: %w", err)
+	}
+
+	defer tx.Rollback()
+
+	if err := s.LogInviteCodeActivation(ctx, tx, userID, code); err != nil {
+		return nil, fmt.Errorf("Failed activation loging: %w", err)
+	}
+
+	var invite models.InviteCode
+
+	err = s.db.QueryRowContext(ctx, activateInviteCodeQuery, code).Scan(
+		&invite.Code,
+		&invite.CourseID,
+		&invite.TargetRole,
+		&invite.ExpiresAt,
+		&invite.ActivationsLeft,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("Failed request to database: %w", err)
+	}
+
+	role := models.UserRole{CourseID: invite.CourseID, Role: invite.TargetRole}
+	if err := s.UpdateUserRoleCourse(ctx, tx, userID, &role); err != nil {
+		return nil, fmt.Errorf("Failed updating user role: %w", err)
+	}
+
+	if invite.ActivationsLeft == 0 {
+		if err := s.DeleteInviteCodeQuery(ctx, tx, code); err != nil {
+			return nil, fmt.Errorf("Failed deleting unactive invite code: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("Failed commiting of transaction: %w", err)
+	}
+
+	return &invite, nil
+}

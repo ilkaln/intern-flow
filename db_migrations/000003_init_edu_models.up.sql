@@ -62,12 +62,6 @@ CREATE TABLE IF NOT EXISTS course_tracks (
     PRIMARY KEY (course_id, track_id)
 );
 
-CREATE TABLE IF NOT EXISTS course_users (
-    course_id BIGINT REFERENCES courses(course_id) ON DELETE CASCADE,
-    user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
-    user_role user_role_enum 
-    PRIMARY KEY (course_id, user_id)
-);
 
 
 --INDEXES
@@ -76,5 +70,4 @@ CREATE TABLE IF NOT EXISTS course_users (
 CREATE INDEX IF NOT EXISTS idx_tracks_creator ON tracks(creator_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_track_task ON tasks_track(task_id);
 CREATE INDEX IF NOT EXISTS idx_tracks_course_track ON tracks_course(track_id);
-CREATE INDEX IF NOT EXISTS idx_course_users_course ON course_users(course_id);
 

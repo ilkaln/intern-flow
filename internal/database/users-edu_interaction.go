@@ -2,13 +2,14 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"intern-flow/internal/models"
 )
 
 const (
-	addUserToCourseQuery string = `
+	setUserRoleCourseQuery string = `
 		INSERT INTO course_users (course_id, user_id, user_role) 
 		VALUES ($1, $2, $3);
 	`
@@ -16,6 +17,13 @@ const (
 	removeUserFromCourseQuery string = `
 		DELETE FROM course_users 
 		WHERE course_id = $1 AND user_id = $2;
+	`
+
+	updateUserRoleCourseQuery string = `
+		INSERT INTO course_users_role (course_id, user_id, user_role)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (course_id, user_id) 
+		DO UPDATE SET user_role = EXCLUDED.user_role;
 	`
 
 	getCourseUsersQuery string = `
@@ -49,10 +57,26 @@ const (
 		WHERE cu.user_id = $1 AND u.role = $2)
 		ORDER BY c.name;
 	`
+
+	getUserRoleCourseQuery string = `
+		SELECT user_role
+		FROM course_users
+		WHERE course_id = $1, user_id = $2;
+	`
+
+	setMentorToUserCourseQuery string = `
+		INSERT INTO course_mentor_interns (course_id, mentor_id, user_id) 
+		VALUES ($1, $2, $3);
+	`
+
+	removeMentorFromUserCourseQuery string = `
+		DELETE FROM course_mentor_interns 
+		WHERE course_id = $1 AND mentor_id = $2 AND intern_is = $3;
+	`
 )
 
-func (s *Storage) GiveUserRoleCourse(ctx context.Context, role *models.UserRole, userID int64) error {
-	if _, err := s.db.ExecContext(ctx, addUserToCourseQuery, role.CourseID, userID, role.Role); err != nil {
+func (s *Storage) SetUserRoleCourse(ctx context.Context, role *models.UserRole, userID int64) error {
+	if _, err := s.db.ExecContext(ctx, setUserRoleCourseQuery, role.CourseID, userID, role.Role); err != nil {
 		return fmt.Errorf("Failed request to database: %w", err)
 	}
 	return nil
@@ -60,6 +84,13 @@ func (s *Storage) GiveUserRoleCourse(ctx context.Context, role *models.UserRole,
 
 func (s *Storage) RemoveUserRoleCourse(ctx context.Context, courseID, userID int64) error {
 	if _, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID); err != nil {
+		return fmt.Errorf("Failed request to database: %w", err)
+	}
+	return nil
+}
+
+func (s *Storage) UpdateUserRoleCourse(ctx context.Context, tx *sql.Tx, userID int64, role *models.UserRole) error {
+	if _, err := tx.ExecContext(ctx, updateUserRoleCourseQuery, role.CourseID, userID, role.Role); err != nil {
 		return fmt.Errorf("Failed request to database: %w", err)
 	}
 	return nil
@@ -156,4 +187,28 @@ func (s *Storage) GetUserCoursesByRole(ctx context.Context, userID int64, role m
 	}
 
 	return courses, nil
+}
+
+func (s *Storage) GetUserRoleCourse(ctx context.Context, userID, courseID int64) (*models.RoleType, error) {
+	var role models.RoleType
+
+	if err := s.db.QueryRowContext(ctx, getUserRoleCourseQuery, userID, courseID).Scan(&role); err != nil {
+		return nil, fmt.Errorf("Failed request to database: %w", err)
+	}
+
+	return &role, nil
+}
+
+func (s *Storage) SetMentorToUserCourse(ctx context.Context, userID, mentorID, courseID int64) error {
+	if _, err := s.db.ExecContext(ctx, setMentorToUserCourseQuery, courseID, mentorID, userID); err != nil {
+		return fmt.Errorf("Failed request to database: %w", err)
+	}
+	return nil
+}
+
+func (s *Storage) RemoveMentorFromUserCourse(ctx context.Context, userID, mentorID, courseID int64) error {
+	if _, err := s.db.ExecContext(ctx, setMentorToUserCourseQuery, courseID, mentorID, userID); err != nil {
+		return fmt.Errorf("Failed request to database: %w", err)
+	}
+	return nil
 }

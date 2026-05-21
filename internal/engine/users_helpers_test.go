@@ -188,7 +188,7 @@ func TestValidateUserFields(t *testing.T) {
 			},
 			password: "P1a",
 			wantErr:  true,
-			expectedError: engine.InvalidLenghttString,
+			expectedError: engine.InvalidLenghtString,
 		},
 		{
 			name: "Fail: Password too long",
@@ -200,7 +200,7 @@ func TestValidateUserFields(t *testing.T) {
 			},
 			password: "VeryLongPassword123456789",
 			wantErr:  true,
-			expectedError: engine.InvalidLenghttString,
+			expectedError: engine.InvalidLenghtString,
 		},
 		{
 			name: "Fail: Password misses numbers",

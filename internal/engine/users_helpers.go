@@ -11,7 +11,7 @@ import (
 var (
 	EmptyString           error = errors.New("empty string")
 	TooLongString         error = errors.New("too long string")
-	InvalidLenghttString   error = errors.New("invalid string lenght")
+	InvalidLenghtString  error = errors.New("invalid string lenght")
 	InvalidChar           error = errors.New("invalid char")
 	MissingNecessaryChars error = errors.New("missing necessary chars")
 )
@@ -88,7 +88,7 @@ func validateUserEmail(email *string) error {
 func validateUserPassword(password *string) error {
 	s := *password
 	if len(s) < 4 || 16 < len(s) {
-		return InvalidLenghttString
+		return InvalidLenghtString
 	}
 	hasCapLatinChars, hasSmalLatinChars, hasNumChars := false, false, false
 	for i := 0; i < len(s); i++ {
