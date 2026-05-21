@@ -5,10 +5,10 @@ import "time"
 type RoleType string
 
 const (
-	RoleTypeQuiz        RoleType = "quiz"
-	RoleTypeMultiQuiz   RoleType = "multiquiz"
-	RoleTypeShortAnswer RoleType = "shortanswer"
-	RoleTypeLongAnswer  RoleType = "longanswer"
+	RoleTypeAdmin     RoleType = "admin"
+	RoleTypeMentor    RoleType = "mentor"
+	RoleTypeSpectator RoleType = "spectator"
+	RoleTypeIntern    RoleType = "intern"
 )
 
 type User struct {
@@ -17,7 +17,7 @@ type User struct {
 	PasswordHash string    `json:"-"`
 	Name         string    `json:"name"`
 	Surname      string    `json:"surname"`
-	Role         RoleType    `json:"role"`
+	Role         RoleType  `json:"role"`
 	Email        string    `json:"email"`
 	RegTime      time.Time `json:"registration_time"`
 }
