@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"intern-flow/internal/database"
 	"log"
 	"sync"
@@ -8,8 +9,10 @@ import (
 )
 
 const (
-	sessionTTL        = 24 * time.Hour
-	cleanupInterval   = 30 * time.Minute
+	sessionTTL                      = 24 * time.Hour
+	cleanupSessionTokenInterval     = 30 * time.Minute
+	cleanupInviteCodeInterval       = 4 * time.Hour
+	cleanupInviteCodeContextTimeout = 10 * time.Second
 )
 
 type Session struct {
@@ -31,12 +34,32 @@ func newEngine(store *database.Storage) *Engine {
 	}
 
 	go newEngine.startSessionCleaner()
+	go newEngine.startInviteTokenCleaner()
 
 	return &newEngine
 }
 
+func (e *Engine) startInviteTokenCleaner() {
+	ticker := time.NewTicker(cleanupInviteCodeInterval)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		e.cleanExpiredInvites()
+	}
+}
+
+func (e *Engine) cleanExpiredInvites() {
+	ctx, cancel := context.WithTimeout(context.Background(), cleanupInviteCodeContextTimeout)
+
+	defer cancel()
+
+	if err := e.store.ClearUnactiveInviteCodes(ctx); err != nil {
+		log.Printf("[ERROR] Failed automatically clear expirштп invite codes: %v", err)
+	}
+}
+
 func (e *Engine) startSessionCleaner() {
-	ticker := time.NewTicker(cleanupInterval)
+	ticker := time.NewTicker(cleanupSessionTokenInterval)
 	defer ticker.Stop()
 
 	for range ticker.C {
@@ -46,9 +69,9 @@ func (e *Engine) startSessionCleaner() {
 
 func (e *Engine) cleanExpiredSessions() {
 	e.sessionRWMutex.Lock()
-	
+
 	now := time.Now()
-	
+
 	deletedCount := 0
 
 	for token, session := range e.sessions {
@@ -57,8 +80,10 @@ func (e *Engine) cleanExpiredSessions() {
 			deletedCount++
 		}
 	}
-	
+
 	e.sessionRWMutex.Unlock()
 
-	if deletedCount > 0 {log.Printf("[INFO] Cleaned up %d expired sessions", deletedCount) }
+	if deletedCount > 0 {
+		log.Printf("[INFO] Cleaned up %d expired sessions", deletedCount)
+	}
 }
