@@ -19,6 +19,18 @@ const (
 		WHERE user_id = $1;
 	`
 
+	getUsesrByEmailQuery string = `
+		SELECT user_id, username, password_hash, name, surname, role, email, registration_time
+		FROM users 
+		WHERE email = $1;
+	`
+
+	getUsesrByUsernameQuery string = `
+		SELECT user_id, username, password_hash, name, surname, role, email, registration_time
+		FROM users 
+		WHERE username = $1;
+	`
+
 	updateUserQuery string = `
 		UPDATE users
 		SET username = $2, password_hash = $3, name = $4, surname = $5, role = $6, email = $7
@@ -68,6 +80,76 @@ func (s *Storage) GetUserByID(ctx context.Context, userID int64) (*models.User, 
 	}
 
 	return &user, nil
+}
+
+func (s *Storage) GetUsersByEmail(ctx context.Context, email string) ([]models.User, error) {
+
+	rows, err := s.db.QueryContext(ctx, getUsesrByEmailQuery, email)
+	if err != nil {
+		return nil, fmt.Errorf("Failed request to database: %w", err)
+	}
+	defer rows.Close()
+
+	var users []models.User
+
+	for rows.Next() {
+		var u models.User
+
+		if err := rows.Scan(
+			&u.UserID,
+			&u.Username,
+			&u.PasswordHash,
+			&u.Name,
+			&u.Surname,
+			&u.Role,
+			&u.Email,
+			&u.RegTime,
+		); err != nil {
+			return nil, fmt.Errorf("Failed scaning user: %w", err)
+		}
+		users = append(users, u)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("Rows iteration error: %w", err)
+	}
+
+	return users, nil
+}
+
+func (s *Storage) GetUsersByUsername(ctx context.Context, username string) ([]models.User, error) {
+
+	rows, err := s.db.QueryContext(ctx, getUsesrByUsernameQuery, username)
+	if err != nil {
+		return nil, fmt.Errorf("Failed request to database: %w", err)
+	}
+	defer rows.Close()
+
+	var users []models.User
+
+	for rows.Next() {
+		var u models.User
+
+		if err := rows.Scan(
+			&u.UserID,
+			&u.Username,
+			&u.PasswordHash,
+			&u.Name,
+			&u.Surname,
+			&u.Role,
+			&u.Email,
+			&u.RegTime,
+		); err != nil {
+			return nil, fmt.Errorf("Failed scaning user: %w", err)
+		}
+		users = append(users, u)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("Rows iteration error: %w", err)
+	}
+
+	return users, nil
 }
 
 func (s *Storage) UpdateUser(ctx context.Context, user *models.User) error {

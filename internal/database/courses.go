@@ -88,7 +88,7 @@ func (s *Storage) GetCourseByID(ctx context.Context, courseID int64) (*models.Co
 
 	if len(attachmentsBytes) > 0 {
 		if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
-			return nil, fmt.Errorf("Failed to unmarshal attachments: %w", err)
+			return nil, fmt.Errorf("Failed unmarshalinf of attachments: %w", err)
 		}
 	} else {
 		course.Attachments = make([]models.Attachment, 0)
@@ -105,7 +105,7 @@ func (s *Storage) UpdateCourse(ctx context.Context, course *models.Course) error
 	if course.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(course.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshal of attachments: %w", err)
+			return fmt.Errorf("Failed marshaling of attachments: %w", err)
 		}
 	}
 

@@ -106,13 +106,13 @@ func (s *Storage) GetTaskByID(ctx context.Context, taskID int64) (*models.Task, 
 	if len(answerDataBytes) > 0 {
 		task.AnswerData = &models.QuizOptions{}
 		if err = json.Unmarshal(answerDataBytes, task.AnswerData); err != nil {
-			return nil, fmt.Errorf("Failed to unmarshal answer data: %w", err)
+			return nil, fmt.Errorf("Failed unmarshaling of answer data: %w", err)
 		}
 	}
 
 	if len(attachmentsBytes) > 0 {
 		if err = json.Unmarshal(attachmentsBytes, &task.Attachments); err != nil {
-			return nil, fmt.Errorf("Failed to unmarshal attachments: %w", err)
+			return nil, fmt.Errorf("Failed unmarshaling of attachments: %w", err)
 		}
 	} else {
 		task.Attachments = make([]models.Attachment, 0)
@@ -133,7 +133,7 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 	if task.AnswerData != nil {
 		bytes, err := json.Marshal(task.AnswerData)
 		if err != nil {
-			return fmt.Errorf("Failed marshal of answer data: %w", err)
+			return fmt.Errorf("Failed marshaling of answer data: %w", err)
 		}
 		answerDataJSON = bytes
 	}
@@ -141,7 +141,7 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 	if task.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(task.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshal of attachments: %w", err)
+			return fmt.Errorf("Failed marshaling of attachments: %w", err)
 		}
 	}
 

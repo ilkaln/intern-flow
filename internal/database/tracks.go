@@ -88,7 +88,7 @@ func (s *Storage) GetTrackByID(ctx context.Context, trackID int64) (*models.Trac
 
 	if len(attachmentsBytes) > 0 {
 		if err = json.Unmarshal(attachmentsBytes, &track.Attachments); err != nil {
-			return nil, fmt.Errorf("Failed to unmarshal attachments: %w", err)
+			return nil, fmt.Errorf("Failed unmarshaling of attachments: %w", err)
 		}
 	} else {
 		track.Attachments = make([]models.Attachment, 0)
@@ -105,7 +105,7 @@ func (s *Storage) UpdateTrack(ctx context.Context, track *models.Track) error {
 	if track.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(track.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshal of attachments: %w", err)
+			return fmt.Errorf("Failed marshaling of attachments: %w", err)
 		}
 	}
 
