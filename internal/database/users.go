@@ -3,9 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
-	"intern-flow/internal/crypto"
 	"intern-flow/internal/models"
-	"time"
 )
 
 const (
@@ -44,17 +42,16 @@ const (
 )
 
 func (s *Storage) AddUser(ctx context.Context, user *models.User) error {
-	var err error
 
-	user.UserID, err = crypto.GenerateUniqueID()
-	if err != nil {
-		return fmt.Errorf("Failed generation ID: %w", err)
-	}
-
-	user.RegTime = time.Now()
-
-	_, err = s.db.ExecContext(ctx, addUserQuery, user.UserID, user.Username, user.PasswordHash, user.Name, user.Surname, user.Role, user.Email, user.RegTime)
-	if err != nil {
+	if _, err := s.db.ExecContext(ctx, addUserQuery, 
+		user.UserID, 
+		user.Username, 
+		user.PasswordHash, 
+		user.Name, 
+		user.Surname,
+		user.Email, 
+		user.RegTime,
+	); err != nil {
 		return fmt.Errorf("Failed request to database: %w", err)
 	}
 
@@ -70,7 +67,6 @@ func (s *Storage) GetUserByID(ctx context.Context, userID int64) (*models.User, 
 		&user.PasswordHash,
 		&user.Name,
 		&user.Surname,
-		&user.Role,
 		&user.Email,
 		&user.RegTime,
 	)
@@ -101,7 +97,6 @@ func (s *Storage) GetUsersByEmail(ctx context.Context, email string) ([]models.U
 			&u.PasswordHash,
 			&u.Name,
 			&u.Surname,
-			&u.Role,
 			&u.Email,
 			&u.RegTime,
 		); err != nil {
@@ -136,7 +131,6 @@ func (s *Storage) GetUsersByUsername(ctx context.Context, username string) ([]mo
 			&u.PasswordHash,
 			&u.Name,
 			&u.Surname,
-			&u.Role,
 			&u.Email,
 			&u.RegTime,
 		); err != nil {
@@ -161,7 +155,6 @@ func (s *Storage) UpdateUser(ctx context.Context, user *models.User) error {
 		user.PasswordHash,
 		user.Name,
 		user.Surname,
-		user.Role,
 		user.Email,
 	)
 	if err != nil {
