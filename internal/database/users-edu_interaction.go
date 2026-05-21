@@ -9,8 +9,8 @@ import (
 
 const (
 	addUserToCourseQuery string = `
-		INSERT INTO course_users (course_id, user_id) 
-		VALUES ($1, $2) ON CONFLICT DO NOTHING;
+		INSERT INTO course_users (course_id, user_id, user_role) 
+		VALUES ($1, $2, $3);
 	`
 
 	removeUserFromCourseQuery string = `
@@ -51,17 +51,15 @@ const (
 	`
 )
 
-func (s *Storage) AddUserToCourse(ctx context.Context, courseID, userID int64) error {
-	_, err := s.db.ExecContext(ctx, addUserToCourseQuery, courseID, userID)
-	if err != nil {
+func (s *Storage) GiveUserRoleCourse(ctx context.Context, role *models.UserRole, userID int64) error {
+	if _, err := s.db.ExecContext(ctx, addUserToCourseQuery, role.CourseID, userID, role.Role); err != nil {
 		return fmt.Errorf("Failed request to database: %w", err)
 	}
 	return nil
 }
 
-func (s *Storage) RemoveUserFromCourse(ctx context.Context, courseID, userID int64) error {
-	_, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID)
-	if err != nil {
+func (s *Storage) RemoveUserRoleCourse(ctx context.Context, courseID, userID int64) error {
+	if _, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID); err != nil {
 		return fmt.Errorf("Failed request to database: %w", err)
 	}
 	return nil
@@ -77,7 +75,7 @@ func (s *Storage) GetCourseUsers(ctx context.Context, courseID int64) ([]models.
 	users := make([]models.User, 0)
 	for rows.Next() {
 		var u models.User
-		if err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Role, &u.Email, &u.RegTime); err != nil {
+		if err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime); err != nil {
 			return nil, fmt.Errorf("Failed scaning course user: %w", err)
 		}
 		users = append(users, u)
@@ -95,7 +93,7 @@ func (s *Storage) GetCourseUsersByRole(ctx context.Context, courseID int64, role
 	students := make([]models.User, 0)
 	for rows.Next() {
 		var u models.User
-		err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Role, &u.Email, &u.RegTime)
+		err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime)
 		if err != nil {
 			return nil, fmt.Errorf("Failed scaning course student: %w", err)
 		}
@@ -108,7 +106,7 @@ func (s *Storage) GetCourseCreator(ctx context.Context, courseID int64) (*models
 	var u models.User
 
 	if err := s.db.QueryRowContext(ctx, getCourseCreatorQuery, courseID).Scan(
-		&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Role, &u.Email, &u.RegTime,
+		&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime,
 	); err != nil {
 		return nil, fmt.Errorf("Failed request to database: %w", err)
 	}
