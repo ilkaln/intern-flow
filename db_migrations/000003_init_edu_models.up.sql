@@ -1,4 +1,4 @@
-CREATE TYPE task_type_enum AS ENUM ('quiz', 'multiquiz', 'shortanswer' 'longanswer');
+CREATE TYPE task_type_enum AS ENUM ('quiz', 'multiquiz', 'shortanswer', 'longanswer');
 
 
 --MAIN EDU TABLES
@@ -68,6 +68,6 @@ CREATE TABLE IF NOT EXISTS course_tracks (
 
 
 CREATE INDEX IF NOT EXISTS idx_tracks_creator ON tracks(creator_id);
-CREATE INDEX IF NOT EXISTS idx_tasks_track_task ON tasks_track(task_id);
-CREATE INDEX IF NOT EXISTS idx_tracks_course_track ON tracks_course(track_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_track_task ON track_tasks(task_id);
+CREATE INDEX IF NOT EXISTS idx_tracks_course_track ON course_tracks(track_id);
 

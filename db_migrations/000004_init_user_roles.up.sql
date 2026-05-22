@@ -1,14 +1,14 @@
 CREATE TYPE user_role_enum AS ENUM ('intern', 'mentor', 'spectator');
 
 CREATE TABLE IF NOT EXISTS admins (
-    user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
-)
+    user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE
+);
 
 CREATE TABLE IF NOT EXISTS course_users (
     course_id BIGINT REFERENCES courses(course_id) ON DELETE CASCADE,
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
-    user_role user_role_enum 
-    PRIMARY KEY (course_id, user_id, user_role)
+    user_role user_role_enum,
+    PRIMARY KEY (course_id, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS course_mentor_interns (
