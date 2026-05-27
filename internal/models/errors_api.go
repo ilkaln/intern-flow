@@ -15,7 +15,20 @@ var (
 	ErrFailedReg = &AppError{
 		Code: "failed_registration",
 	}
+	
 	ErrFailedLog = &AppError{
 		Code: "failed_registration",
+	}
+)
+
+// Generation and Validation Invite Code
+
+var (
+	ErrFailedCreation = &AppError{
+		Code: "failed_invite_code_creation",
+	}
+
+	ErrFaledValidation = &AppError{
+		Code: "failed_invite_code__validation",
 	}
 )
