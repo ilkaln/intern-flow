@@ -52,3 +52,30 @@ var (
 		Code: "failed_getting_created_courses",
 	}
 )
+
+var (
+	ErrUserNotEnrolledAsIntern = &AppError{
+		Code:    "user_not_enrolled_as_intern",
+		Message: "Пользователь не прикреплен к курсу",
+	}
+)
+
+var (
+	ErrGetInternCourseTracks = &AppError{
+		Code: "failed_getting_intern_course_tracks",
+	}
+
+	ErrGetInternTrackTasks = &AppError{
+		Code: "failed_getting_intern_track_tasks",
+	}
+)
+
+var (
+	ErrGetCourseTracksStats = &AppError{
+		Code: "failed_getting_course_tracks_stats",
+	}
+
+	ErrGetTrackTasksStats = &AppError{
+		Code: "failed_getting_track_tasks_stats",
+	}
+)

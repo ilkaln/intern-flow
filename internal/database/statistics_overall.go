@@ -61,6 +61,45 @@ const (
 		GROUP BY c.course_id, c.title, c.description;
 	`
 
+	getCourseTracksStatsProgressQuery string = `
+		WITH active_intern_track_stats AS (
+			SELECT t.track_id, cu.user_id AS intern_id, COUNT(DISTINCT t.task_id) AS total_tasks, COUNT(DISTINCT CASE WHEN a.status = 'completed' THEN a.task_id END) AS completed_tasks
+			FROM course_users cu
+			JOIN tasks t ON cu.course_id = t.course_id
+			LEFT JOIN answers a ON t.task_id = a.task_id AND t.course_id = a.course_id AND a.user_id = cu.user_id
+			WHERE cu.course_id = $1 AND cu.user_role = 'intern'
+			GROUP BY t.track_id, cu.user_id
+			HAVING COUNT(DISTINCT CASE WHEN a.status = 'completed' THEN a.task_id END) > 0
+		)
+		SELECT tr.track_id, tr.name AS title, tr.description AS short_description, COALESCE(SUM(aits.total_tasks), 0)::BIGINT AS total_tasks_sum, COALESCE(SUM(aits.completed_tasks), 0)::BIGINT AS completed_tasks_sum
+		FROM tracks tr
+		JOIN tasks t ON tr.track_id = t.track_id
+		LEFT JOIN active_intern_track_stats aits ON tr.track_id = aits.track_id
+		WHERE t.course_id = $1
+		GROUP BY tr.track_id, tr.name, tr.description;
+	`
+
+	getTrackTasksStatsProgressQuery string = `
+		WITH started_interns AS (
+			SELECT COUNT(DISTINCT cu.user_id) AS active_count
+			FROM course_users cu
+			JOIN answers a ON cu.user_id = a.user_id AND cu.course_id = a.course_id
+			WHERE cu.course_id = $1 AND cu.user_role = 'intern'AND a.status = 'completed'
+		),
+		task_completions AS (
+			SELECT a.task_id, COUNT(DISTINCT a.user_id) AS completed_count
+			FROM answers a
+			WHERE a.course_id = $1 AND a.status = 'completed'
+			GROUP BY a.task_id
+		)
+		SELECT t.task_id, t.name AS title, t.description AS short_description, COALESCE(tc.completed_count, 0)::BIGINT AS completed_count, COALESCE(si.active_count, 0)::BIGINT AS total_active_interns
+		FROM track_tasks tt
+		JOIN tasks t ON tt.task_id = t.task_id
+		LEFT JOIN task_completions tc ON t.task_id = tc.task_id
+		CROSS JOIN started_interns si
+		WHERE tt.track_id = $2
+		ORDER BY tt.position ASC;
+	`
 )
 
 
@@ -186,4 +225,87 @@ func (s *Storage) GetCreatedCoursesProgress(ctx context.Context, creatorID int64
 	}
 
 	return courses, nil
+}
+
+
+func (s *Storage) GetCourseTracksStatsProgress(ctx context.Context, courseID int64) ([]models.TrackStatsProgress, error) {
+	rows, err := s.db.QueryContext(ctx, getCourseTracksStatsProgressQuery, courseID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query course tracks stats: %w", err)
+	}
+	defer rows.Close()
+
+	var tracks []models.TrackStatsProgress
+
+	for rows.Next() {
+		var ts models.TrackStatsProgress
+		var totalTasksSum, completedTasksSum int
+
+		err := rows.Scan(
+			&ts.TrackID,
+			&ts.Title,
+			&ts.ShortDescription,
+			&totalTasksSum,
+			&completedTasksSum,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed scanning track stats progress: %w", err)
+		}
+
+		if totalTasksSum > 0 {
+			rawPercent := (float64(completedTasksSum) / float64(totalTasksSum)) * 100
+			ts.TrackPercentageProgress = math.Round(rawPercent*100) / 100
+		} else {
+			ts.TrackPercentageProgress = 0.0
+		}
+
+		tracks = append(tracks, ts)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration error: %w", err)
+	}
+
+	return tracks, nil
+}
+
+func (s *Storage) GetTrackTasksStatsProgress(ctx context.Context, courseID, trackID int64) ([]models.TaskStatsProgress, error) {
+	rows, err := s.db.QueryContext(ctx, getTrackTasksStatsProgressQuery, courseID, trackID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query track tasks stats: %w", err)
+	}
+	defer rows.Close()
+
+	var tasks []models.TaskStatsProgress
+
+	for rows.Next() {
+		var tsp models.TaskStatsProgress
+		var completedCount, totalActiveInterns int
+
+		err := rows.Scan(
+			&tsp.TaskID,
+			&tsp.Title,
+			&tsp.ShortDescription,
+			&completedCount,
+			&totalActiveInterns,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed scanning task stats progress: %w", err)
+		}
+
+		if totalActiveInterns > 0 {
+			rawPercent := (float64(completedCount) / float64(totalActiveInterns)) * 100
+			tsp.TaskPercentageProgress = math.Round(rawPercent*100) / 100
+		} else {
+			tsp.TaskPercentageProgress = 0.0
+		}
+
+		tasks = append(tasks, tsp)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration error: %w", err)
+	}
+
+	return tasks, nil
 }

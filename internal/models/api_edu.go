@@ -17,6 +17,46 @@ type GetInternCoursesResp struct {
 	StudyingCourses []InternCourseProgress `json:"studying_courses"`
 }
 
+// INTERN TRACKS
+
+type TrackProgress struct {
+	TrackID                    int64   `json:"track_id"`
+	Title                      string  `json:"title"`
+	ShortDescription           string  `json:"short_description"`
+	PersonalPercentageProgress float64 `json:"personal_percentage_progress"`
+}
+
+type GetInternCourseTracksReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+}
+
+type GetInternCourseTracksResp struct {
+	CourseID int64           `json:"course_id"`
+	Tracks   []TrackProgress `json:"tracks"`
+}
+
+// INTERN TASKS
+
+type TaskProgress struct {
+	TaskID             int64  `json:"task_id"`
+	Title              string `json:"title"`
+	ShortDescription   string `json:"short_description"`
+	PersonalTaskStatus string `json:"personal_task_status"`
+}
+
+type GetInternTrackTasksReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+	TrackID      int64  `json:"track_id"`
+}
+
+type GetInternTrackTasksResp struct {
+	CourseID int64          `json:"course_id"`
+	TrackID  int64          `json:"track_id"`
+	Tasks    []TaskProgress `json:"tasks"`
+}
+
 // MENTOR COURSES
 
 type CourseProgress struct {
@@ -42,6 +82,46 @@ type GetSpectatingCoursesReq struct {
 
 type GetSpectatingCoursesResp struct {
 	SpectatingCourses []CourseProgress `json:"spectating_courses"`
+}
+
+// MENTOR / SPECTATOR TRACKS
+
+type TrackStatsProgress struct {
+	TrackID                 int64   `json:"track_id"`
+	Title                   string  `json:"title"`
+	ShortDescription        string  `json:"short_description"`
+	TrackPercentageProgress float64 `json:"track_percentage_progress"`
+}
+
+type GetCourseTracksStatsReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+}
+
+type GetCourseTracksStatsResp struct {
+	CourseID int64                `json:"course_id"`
+	Tracks   []TrackStatsProgress `json:"tracks"`
+}
+
+// MENTOR / SPECTATOR TASKS
+
+type TaskStatsProgress struct {
+	TaskID                 int64   `json:"task_id"`
+	Title                  string  `json:"title"`
+	ShortDescription       string  `json:"short_description"`
+	TaskPercentageProgress float64 `json:"task_percentage_progress"`
+}
+
+type GetTrackTasksStatsReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+	TrackID      int64  `json:"track_id"`
+}
+
+type GetTrackTasksStatsResp struct {
+	CourseID int64               `json:"course_id"`
+	TrackID  int64               `json:"track_id"`
+	Tasks    []TaskStatsProgress `json:"tasks"`
 }
 
 // CREATED COURSES
