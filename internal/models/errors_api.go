@@ -15,7 +15,7 @@ var (
 	ErrFailedReg = &AppError{
 		Code: "failed_registration",
 	}
-	
+
 	ErrFailedLog = &AppError{
 		Code: "failed_registration",
 	}
@@ -31,4 +31,13 @@ var (
 	ErrFaledValidation = &AppError{
 		Code: "failed_invite_code__validation",
 	}
+)
+
+// Getting EDU 
+
+var (
+	ErrGetInternCourses = &AppError{
+		Code: "failed_getting_intern_courses",
+	}
+
 )
