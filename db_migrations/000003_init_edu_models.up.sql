@@ -71,3 +71,4 @@ CREATE INDEX IF NOT EXISTS idx_tracks_creator ON tracks(creator_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_track_task ON track_tasks(task_id);
 CREATE INDEX IF NOT EXISTS idx_tracks_course_track ON course_tracks(track_id);
 
+CREATE INDEX IF NOT EXISTS idx_courses_creator_id ON courses(creator_id);

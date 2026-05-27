@@ -33,11 +33,22 @@ var (
 	}
 )
 
-// Getting EDU 
+// Getting EDU
 
 var (
 	ErrGetInternCourses = &AppError{
 		Code: "failed_getting_intern_courses",
 	}
 
+	ErrGetMentoringCourses = &AppError{
+		Code: "failed_getting_mentoring_courses",
+	}
+
+	ErrGetSpectatingCourses = &AppError{
+		Code: "failed_getting_spectating_courses",
+	}
+
+	ErrGetCreatedCourses = &AppError{
+		Code: "failed_getting_created_courses",
+	}
 )
