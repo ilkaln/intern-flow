@@ -120,19 +120,8 @@ func (e *Engine) GetCourseTracksStatsWithProgress(ctx context.Context, token str
 	if err != nil {
 		return nil, fmt.Errorf("Unauthorized user: %w", err)
 	}
-
-	if isMentor, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "mentor"); err != nil {
-		return nil, fmt.Errorf("failed checking mentor role: %w", err)
-	} else if !isMentor {
-		if isSpectator, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "spectator"); err != nil {
-			return nil, fmt.Errorf("failed checking spectator role: %w", err)
-		} else if !isSpectator {
-			if creatorID, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-				return nil, fmt.Errorf("failed checking admin role: %w", err)
-			} else if creatorID.UserID != userID {
-				return nil, models.ErrUserNotEnrolledAsIntern
-			}
-		}
+	if err := e.IsEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
+		return nil, err
 	}
 
 	tracksStats, err := e.store.GetCourseTracksStatsProgress(ctx, courseID)
@@ -150,18 +139,8 @@ func (e *Engine) GetTrackTasksStatsWithProgress(ctx context.Context, token strin
 		return nil, fmt.Errorf("Unauthorized user: %w", err)
 	}
 
-	if isMentor, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "mentor"); err != nil {
-		return nil, fmt.Errorf("failed checking mentor role: %w", err)
-	} else if !isMentor {
-		if isSpectator, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "spectator"); err != nil {
-			return nil, fmt.Errorf("failed checking spectator role: %w", err)
-		} else if !isSpectator {
-			if creatorID, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-				return nil, fmt.Errorf("failed checking admin role: %w", err)
-			} else if creatorID.UserID != userID {
-				return nil, models.ErrUserNotEnrolledAsIntern
-			}
-		}
+	if err := e.IsEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
+		return nil, err
 	}
 
 	tasksStats, err := e.store.GetTrackTasksStatsProgress(ctx, courseID, trackID)

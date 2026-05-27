@@ -21,6 +21,14 @@ type LoginUserResp struct {
 	SessionToken string `json:"session_token"`
 }
 
+type GetMyUserIDReq struct {
+	SessionToken string `json:"session_token"`
+}
+
+type GetMyUserIDResp struct {
+	UserID int64 `json:"user_id"`
+}
+
 var (
 	RespSuccessReg = &RegUserResp{
 		Message: "Пользователь успешно зарегистрирован!",

@@ -19,11 +19,16 @@ const (
 		WHERE course_id = $1 AND user_id = $2;
 	`
 
+	removeUserFromCourseByRoleQuery string = `
+		DELETE FROM course_users 
+		WHERE course_id = $1 AND user_id = $2, user_role = $3;
+	`
+
 	updateUserRoleCourseQuery string = `
 		INSERT INTO course_users_role (course_id, user_id, user_role)
 		VALUES ($1, $2, $3)
-		ON CONFLICT (course_id, user_id) 
-		DO UPDATE SET user_role = EXCLUDED.user_role;
+		ON CONFLICT (course_id, user_id, user_role) 
+		DO NOTHING
 	`
 
 	getCourseUsersQuery string = `
@@ -58,6 +63,18 @@ const (
 		ORDER BY c.name;
 	`
 
+	getCreatedCoursesQuery string = `
+		SELECT course_id, creator_id, name, description, attachments, creation_time
+		FROM courses
+		WHERE creator_id = $1;
+	`
+
+	isUserOnCourseQuery string = `
+		SELECT 1
+		FROM course_users
+		WHERE course_id = $1, user_id = $2, user_role = $3;
+	`
+
 	getUserRoleCourseQuery string = `
 		SELECT user_role
 		FROM course_users
@@ -84,6 +101,13 @@ func (s *Storage) SetUserRoleCourse(ctx context.Context, role *models.UserRole, 
 
 func (s *Storage) RemoveUserRoleCourse(ctx context.Context, courseID, userID int64) error {
 	if _, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID); err != nil {
+		return fmt.Errorf("Failed request to database: %w", err)
+	}
+	return nil
+}
+
+func (s *Storage) RemoveUserFromCourseByRole(ctx context.Context, courseID, userID int64, role models.RoleType) error {
+	if _, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID, role); err != nil {
 		return fmt.Errorf("Failed request to database: %w", err)
 	}
 	return nil
@@ -187,6 +211,61 @@ func (s *Storage) GetUserCoursesByRole(ctx context.Context, userID int64, role m
 	}
 
 	return courses, nil
+}
+
+func (s *Storage) GetCreatedCourses(ctx context.Context, userID int64) ([]models.Course, error) {
+	rows, err := s.db.QueryContext(ctx, getCreatedCoursesQuery, userID)
+	if err != nil {
+		return nil, fmt.Errorf("Failed request to database: %w", err)
+	}
+	defer rows.Close()
+
+	courses := make([]models.Course, 0)
+
+	for rows.Next() {
+		var (
+			course           models.Course
+			attachmentsBytes []byte
+		)
+
+		err := rows.Scan(
+			&course.CourseID,
+			&course.CreatorID,
+			&course.Name,
+			&course.Description,
+			&attachmentsBytes,
+			&course.CreationTime,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("Failed scaning course: %w", err)
+		}
+
+		if len(attachmentsBytes) > 0 {
+			if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
+				return nil, fmt.Errorf("Failed unmarshal of attachments for course %d: %w", course.CourseID, err)
+			}
+		} else {
+			course.Attachments = make([]models.Attachment, 0)
+		}
+
+		courses = append(courses, course)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("Rows iteration error: %w", err)
+	}
+
+	return courses, nil
+}
+
+func (s *Storage) IsUserOnCourseByRole(ctx context.Context, userID, courseID int64, role models.RoleType) (bool, error) {
+	var exists bool
+
+	if err := s.db.QueryRowContext(ctx, isUserOnCourseQuery, courseID, userID, role).Scan(&exists); err != nil {
+		return false, fmt.Errorf("Failed checking user existence: %w", err)
+	}
+
+	return exists, nil
 }
 
 func (s *Storage) GetUserRoleCourse(ctx context.Context, userID, courseID int64) (*models.RoleType, error) {

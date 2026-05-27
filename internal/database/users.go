@@ -8,30 +8,30 @@ import (
 
 const (
 	addUserQuery string = `
-		INSERT INTO users (user_id, username, password_hash, name, surname, role, email, registration_time)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+		INSERT INTO users (user_id, username, password_hash, name, surname, email, registration_time)
+		VALUES ($1, $2, $3, $4, $5, $6, $7);
 	`
 	getUserByIDQuery string = `
-		SELECT user_id, username, password_hash, name, surname, role, email, registration_time
+		SELECT user_id, username, password_hash, name, surname, email, registration_time
 		FROM users
 		WHERE user_id = $1;
 	`
 
 	getUsesrByEmailQuery string = `
-		SELECT user_id, username, password_hash, name, surname, role, email, registration_time
+		SELECT user_id, username, password_hash, name, surname, email, registration_time
 		FROM users 
 		WHERE email = $1;
 	`
 
 	getUsesrByUsernameQuery string = `
-		SELECT user_id, username, password_hash, name, surname, role, email, registration_time
+		SELECT user_id, username, password_hash, name, surname, email, registration_time
 		FROM users 
 		WHERE username = $1;
 	`
 
 	updateUserQuery string = `
 		UPDATE users
-		SET username = $2, password_hash = $3, name = $4, surname = $5, role = $6, email = $7
+		SET username = $2, password_hash = $3, name = $4, surname = $5, email = $6
 		WHERE user_id = $1;
 	`
 

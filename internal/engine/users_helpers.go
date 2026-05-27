@@ -11,7 +11,7 @@ import (
 var (
 	EmptyString           error = errors.New("empty string")
 	TooLongString         error = errors.New("too long string")
-	InvalidLenghtString  error = errors.New("invalid string lenght")
+	InvalidLenghtString   error = errors.New("invalid string lenght")
 	InvalidChar           error = errors.New("invalid char")
 	MissingNecessaryChars error = errors.New("missing necessary chars")
 )
@@ -126,6 +126,37 @@ func ValidateUserFields(user *models.User, password string) error {
 	if err := validateUserEmail(&user.Email); err != nil {
 		return fmt.Errorf("invalid email: %w", err)
 	}
+	if err := validateUserPassword(&password); err != nil {
+		return fmt.Errorf("invalid password: %w", err)
+	}
+
+	return nil
+}
+
+func ValidateUserFieldsWithoutPassword(user *models.User) error {
+	user.Name = strings.TrimSpace(user.Name)
+	user.Surname = strings.TrimSpace(user.Surname)
+	user.Username = strings.TrimSpace(user.Username)
+	user.Email = strings.TrimSpace(strings.ToLower(user.Email))
+
+	if err := validateCapitalizeUserName(&user.Name); err != nil {
+		return fmt.Errorf("invalid name: %w", err)
+	}
+	if err := validateCapitalizeUserName(&user.Surname); err != nil {
+		return fmt.Errorf("invalid surname: %w", err)
+	}
+	if err := validateUserUsername(&user.Username); err != nil {
+		return fmt.Errorf("invalid username: %w", err)
+	}
+	if err := validateUserEmail(&user.Email); err != nil {
+		return fmt.Errorf("invalid email: %w", err)
+	}
+
+	return nil
+}
+
+func ValidateUserPassword(password string) error {
+
 	if err := validateUserPassword(&password); err != nil {
 		return fmt.Errorf("invalid password: %w", err)
 	}

@@ -19,6 +19,10 @@ var (
 	ErrFailedLog = &AppError{
 		Code: "failed_registration",
 	}
+
+	ErrGetMyUserID = &AppError{
+		Code: "failed_getting_user_id",
+	}
 )
 
 // Generation and Validation Invite Code
@@ -77,5 +81,33 @@ var (
 
 	ErrGetTrackTasksStats = &AppError{
 		Code: "failed_getting_track_tasks_stats",
+	}
+)
+
+var (
+	ErrGetCourseInterns = &AppError{
+		Code: "failed_getting_course_interns",
+	}
+
+	ErrGetCourseMentors = &AppError{
+		Code: "failed_getting_course_mentors",
+	}
+
+	ErrGetCourseSpectators = &AppError{
+		Code: "failed_getting_course_spectators",
+	}
+)
+
+var (
+	ErrGetUserProfile = &AppError{
+		Code: "failed_getting_user_profile",
+	}
+
+	ErrUpdateUserProfile = &AppError{
+		Code: "failed_updating_user_profile",
+	}
+
+	ErrUpdateUserPassword = &AppError{
+		Code: "failed_updating_user_password",
 	}
 )
