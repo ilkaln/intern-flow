@@ -54,42 +54,42 @@ func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword st
 	return nil
 }
 
-func (e *Engine) Login(ctx context.Context, identifier, rawPassword string) (*models.User, string, error) {
+func (e *Engine) Login(ctx context.Context, identifier, rawPassword string) (string, error) {
 	identifier = strings.TrimSpace(identifier)
 	if identifier == "" {
-		return nil, "", fmt.Errorf("Geting empty identifier")
+		return "", fmt.Errorf("Geting empty identifier")
 	} else if rawPassword == "" {
-		return nil, "", fmt.Errorf("Geting empty password")
+		return "", fmt.Errorf("Geting empty password")
 	}
 
 	usersByUsername, err := e.store.GetUsersByUsername(ctx, identifier)
 	if err != nil {
-		return nil, "", fmt.Errorf("Failed getting users with the same username: %w", err)
+		return "", fmt.Errorf("Failed getting users with the same username: %w", err)
 	}
 	usersByEmail, err := e.store.GetUsersByEmail(ctx, identifier)
 	if err != nil {
-		return nil, "", fmt.Errorf("Failed getting users with the same email: %w", err)
+		return "", fmt.Errorf("Failed getting users with the same email: %w", err)
 	}
 
 	foundUsers := append(usersByUsername, usersByEmail...)
 	if len(foundUsers) < 1 {
-		return nil, "", fmt.Errorf("Geting identifier not found")
+		return "", fmt.Errorf("Geting identifier not found")
 	} else if len(foundUsers) > 1 {
 		log.Printf("[CRITICAL] DATA CORRUPTION: found %d users for identifier '%s'", len(foundUsers), identifier)
-		return nil, "", fmt.Errorf("Found more than one user by identifier")
+		return "", fmt.Errorf("Found more than one user by identifier")
 	}
 
 	user := foundUsers[0]
 
 	if ok, err := crypto.ComparePasswordAndHash(rawPassword, user.PasswordHash); err != nil {
-		return nil, "", fmt.Errorf("Falid comparing password")
+		return "", fmt.Errorf("Falid comparing password")
 	} else if !ok {
-		return nil, "", fmt.Errorf("Invalid password")
+		return "", fmt.Errorf("Invalid password")
 	}
 
 	token, err := crypto.GenerateSecureToken(crypto.MinSecureTokenLength)
 	if err != nil {
-		return nil, "", fmt.Errorf("Failed generation session token: %w", err)
+		return "", fmt.Errorf("Failed generation session token: %w", err)
 	}
 
 	e.sessionRWMutex.Lock()
@@ -99,5 +99,5 @@ func (e *Engine) Login(ctx context.Context, identifier, rawPassword string) (*mo
 	}
 	e.sessionRWMutex.Unlock()
 
-	return &user, token, nil
+	return token, nil
 }

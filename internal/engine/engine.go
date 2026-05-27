@@ -27,7 +27,7 @@ type Engine struct {
 	sessions       map[string]Session
 }
 
-func newEngine(store *database.Storage) *Engine {
+func NewEngine(store *database.Storage) *Engine {
 	newEngine := Engine{
 		store:    store,
 		sessions: map[string]Session{},
