@@ -47,6 +47,12 @@ const (
 		INSERT INTO invite_activation_history (code, user_id) 
 		VALUES ($1, $2);
 	`
+
+	isInviteCodeQuery string = `
+		SELECT 1
+		FROM invite_codes
+		WHERE code = $1;
+	`
 )
 
 func (s *Storage) ClearUnactiveInviteCodes(ctx context.Context) error {
@@ -154,6 +160,19 @@ func (s *Storage) LogInviteCodeActivation(ctx context.Context, tx *sql.Tx, userI
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
+}
+
+func (s *Storage) IsInviteCode(ctx context.Context, code string) (bool, error) {
+	var exists bool
+
+	if err := s.db.QueryRowContext(ctx, isUserOnCourseQuery, code).Scan(&exists); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return false, models.ErrScanObject.Wrap(err)
+	}
+
+	return exists, nil
 }
 
 func (s *Storage) UseInviteCode(ctx context.Context, userID int64, code string) (*models.InviteCode, error) {

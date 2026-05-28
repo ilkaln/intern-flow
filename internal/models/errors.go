@@ -35,7 +35,7 @@ func (e *AppError) Wrap(subErr error) error {
 
 	finalMessage := e.Message
 	if subMessage != "" {
-		finalMessage = subMessage
+		finalMessage = fmt.Sprintf("%s: %s", e.Message, subMessage)
 	}
 
 	return &AppError{
@@ -62,7 +62,7 @@ func (e *AppError) WrapWithComment(subErr error, comment string) error {
 
 	finalMessage := e.Message
 	if subMessage != "" {
-		finalMessage = subMessage
+		finalMessage = fmt.Sprintf("%s: %s", e.Message, subMessage)
 	}
 
 	return &AppError{
@@ -88,5 +88,13 @@ var (
 
 	ErrFailedUnmarshalAttachments = &AppError{
 		Code: "failed to unmarshal attachments",
+	}
+
+	ErrFailedMarshalAnswerData = &AppError{
+		Code: "failed to marshal answer data",
+	}
+
+	ErrFailedUnmarshalAnswerData = &AppError{
+		Code: "failed to unmarshal answer data",
 	}
 )

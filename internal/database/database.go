@@ -2,8 +2,8 @@ package database
 
 import (
 	"database/sql"
-	"fmt"
 	internflow "intern-flow/db_migrations"
+	"intern-flow/internal/models"
 	"time"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -28,7 +28,7 @@ func InitStorage(dataSourceName string) (*Storage, error) {
 
 	db, err := sql.Open(DriverName, dataSourceName)
 	if err != nil {
-		return nil, fmt.Errorf("Failed opening database connection: %w", err)
+		return nil, models.ErrOpenConnection.Wrap(err)
 	}
 
 	db.SetMaxOpenConns(MaxOpenConns)
@@ -37,7 +37,7 @@ func InitStorage(dataSourceName string) (*Storage, error) {
 	db.SetConnMaxIdleTime(MaxConnIdleTime)
 
 	if err := db.Ping(); err != nil {
-		return nil, fmt.Errorf("Failed database ping: %w", err)
+		return nil, models.ErrPing.Wrap(err)
 	}
 
 	return &Storage{db: db}, nil
@@ -51,23 +51,22 @@ func (s *Storage) RunMigrations() error {
 
 	sourceDriver, err := iofs.New(internflow.MigrationFiles, DirectiryDBMigrationsName)
 	if err != nil {
-		return fmt.Errorf("Failed creating migration source driver: %w", err)
+		return models.ErrCreateMigrationSourceDriver.Wrap(err)
 	}
 
 	dbDriver, err := postgres.WithInstance(s.db, &postgres.Config{})
 	if err != nil {
-		return fmt.Errorf("Failed creating migration database driver: %w", err)
+		return models.ErrCreateMigrationDatabaseDriver.Wrap(err)
 	}
 
 	migtator, err := migrate.NewWithInstance("iofs", sourceDriver, "postgres", dbDriver)
 	if err != nil {
-		return fmt.Errorf("Failed initializing migrator: %w", err)
+		return models.ErrInitMigrations.Wrap(err)
 	}
 
 	if err := migtator.Up(); err != nil && err != migrate.ErrNoChange {
-		return fmt.Errorf("Failed runing migrations: %w", err)
+		return models.ErrRunMigrations.Wrap(err)
 	}
 
 	return nil
 }
-

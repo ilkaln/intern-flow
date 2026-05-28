@@ -1,0 +1,265 @@
+package models
+
+// GLOBAL
+
+var (
+	ErrGenerationID = &AppError{
+		Code: "failed generation unique ID",
+	}
+)
+
+// AUTHORIZATION
+
+var (
+	ErrAccessDenied = &AppError{
+		Code:    "access denied",
+		Message: "Недостаточно прав",
+	}
+
+	ErrUnauthorized = &AppError{ // sub error of next
+		Code: "invalid or expired session token",
+	}
+
+	ErrInactiveSession = &AppError{
+		Code:    "inactive_session",
+		Message: "Эта сессия не существует",
+	}
+)
+
+// CRYPTO METHODS
+
+var (
+	ErrHashPassword = &AppError{
+		Code: "failed to secure password by hash",
+	}
+
+	ErrComparePassword = &AppError{
+		Code: "failed to compare password",
+	}
+
+	ErrGenerateSecureToken = &AppError{
+		Code: "failed to generate secure token",
+	}
+
+	ErrGenerateInviteToken = &AppError{
+		Code:    "failed to generate invite token",
+		Message: "Ошибка генерации и сохранения токена",
+	}
+
+	ErrGenerateID = &AppError{
+		Code: "failed to generate unique ID",
+	}
+)
+
+// INVITE
+
+var (
+	ErrAddInviteToken = &AppError{
+		Code: "failed to add incite token",
+	}
+
+	ErrUseInviteToken = &AppError{
+		Code: "failed to use invite token",
+		Message: "Ошибка валидации токена",
+	}
+
+	ErrFindInviteToken = &AppError{
+		Code: "failed to find invite token",
+	}
+
+	ErrInviteNotExists = &AppError{
+		Code:    "invite not found",
+		Message: "Передан несуществующий инвайт-код",
+	}
+)
+
+// USER HELPERS
+
+var (
+	ErrEmptyString = &AppError{
+		Code:    "empty_string",
+		Message: "Строка не должна быть пустой",
+	}
+
+	ErrTooLongString = &AppError{
+		Code:    "too_long_string",
+		Message: "Превышена максимальная длина строки",
+	}
+
+	ErrInvalidLengthString = &AppError{
+		Code:    "invalid_string_length",
+		Message: "Некорректная длина строки",
+	}
+
+	ErrInvalidChar = &AppError{
+		Code:    "invalid_char",
+		Message: "Строка содержит недопустимые символы",
+	}
+
+	ErrMissingNecessaryChars = &AppError{
+		Code:    "missing_necessary_chars",
+		Message: "В строке отсутствуют обязательные символы",
+	}
+)
+
+// REGISTRATION
+
+var (
+	ErrInvalidName = &AppError{
+		Code:    "invalid_name",
+		Message: "Переданы некорректные Имя или фамилия",
+	}
+	ErrInvalidUsername = &AppError{
+		Code:    "invalid_username",
+		Message: "Передан некорректный Username",
+	}
+	ErrInvalidEmail = &AppError{
+		Code:    "invalid_email",
+		Message: "Передан некорректный Email",
+	}
+	ErrInvalidPassword = &AppError{
+		Code:    "invalid_password",
+		Message: "Передан некорректный Password",
+	}
+)
+
+var (
+	ErrInvalidInputData = &AppError{
+		Code: "get invalid data",
+	}
+
+	ErrUserDuplicateUsername = &AppError{
+		Code:    "user_already_exists",
+		Message: "Пользователь с указанным username уже существует",
+	}
+
+	ErrUserDuplicateEmail = &AppError{
+		Code:    "user_already_exists",
+		Message: "Пользователь с указанным email уже существует",
+	}
+)
+
+// LOGIN
+
+var (
+	ErrEmptyIdentifier = &AppError{
+		Code:    "get empty identifier",
+		Message: "Передан пустой Identifier",
+	}
+	ErrEmptyPassword = &AppError{
+		Code:    "get empty password",
+		Message: "Передан пустой Password",
+	}
+)
+
+var (
+	ErrIdentifierNotExists = &AppError{
+		Code:    "identifier_not_found",
+		Message: "Передан несуществующий Identifier",
+	}
+	ErrInvalidPasswordContent = &AppError{
+		Code:    "invalid_password_format",
+		Message: "Некорректное содержимое Password",
+	}
+	ErrDuplicateUser = &AppError{
+		Code: "found more than one user by identifier",
+	}
+	ErrWrongPassword = &AppError{
+		Code:    "wrong_password",
+		Message: "Неверный пароль",
+	}
+)
+
+// USERS
+
+var (
+	ErrAddUser = &AppError{
+		Code: "failed to add user",
+	}
+)
+
+var (
+	ErrGetUserByUsername = &AppError{
+		Code: "failed to get user by username",
+	}
+
+	ErrGetUserByEmail = &AppError{
+		Code: "failed to get user by email",
+	}
+
+	ErrGetUserByID = &AppError{
+		Code: "failed to get user by email",
+	}
+)
+
+// EDU-USERS
+
+var (
+	ErrUserNotEnrolledAsIntern = &AppError{
+		Code:    "user_not_enrolled_as_intern",
+		Message: "Пользователь не прикреплен к курсу",
+	}
+)
+
+var (
+	ErrGetCourseUsersByRole = &AppError{
+		Code: "failed to get users from course by role",
+	}
+)
+
+// ROLES
+var (
+	ErrGetUserRoleCourse = &AppError{
+		Code: "failed to get user role on course",
+	}
+
+	ErrFindUserOnCourseByRole = &AppError{ // bool method
+		Code: "failed to find user on course by role",
+	}
+
+	ErrGetCourseCreator = &AppError{
+		Code: "failed to get course crator",
+	}
+
+	ErrCheckAdmin = &AppError{
+		Code: "failed to check user admin",
+	}
+)
+
+// WITH STATISTIC
+
+var (
+	ErrGetInternCoursesProgress = &AppError{
+		Code: "failed to get intern's courses with progress",
+	}
+
+	ErrGetMentorCoursesProgress = &AppError{
+		Code: "failed to get mentor's courses with progress",
+	}
+
+	ErrGetSpectatorCoursesProgress = &AppError{
+		Code: "failed to get spectator's courses with progress",
+	}
+
+	ErrGetCreatedCoursesProgress = &AppError{
+		Code: "failed to get created courses with progress",
+	}
+)
+
+var (
+	ErrGetInternCourseTracksProgress = &AppError{
+		Code: "failed to get intern course's tracks with progress",
+	}
+
+	ErrGetInternTrackTasksProgress = &AppError{
+		Code: "failed to get intern track's tasks with progress",
+	}
+
+	ErrGetCourseTracksStatsProgress = &AppError{
+		Code: "failed to get course's tracks with statistic",
+	}
+
+	ErrGetTrackTasksStatsProgress = &AppError{
+		Code: "failed to get track's tasks with statistic",
+	}
+)

@@ -22,3 +22,17 @@ var (
 		Code: "failed_getting_file",
 	}
 )
+
+var (
+	ErrCreateStorageDir = &AppError{
+		Code: "failed to create storage directory",
+	}
+
+	ErrCreateFile = &AppError{
+		Code: "failed to create target file to disk",
+	}
+
+	ErrWriteFile = &AppError{
+		Code: "failed to write file on disk",
+	}
+)

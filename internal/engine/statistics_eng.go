@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"fmt"
 	"intern-flow/internal/models"
 )
 
@@ -10,12 +9,12 @@ func (e *Engine) GetInternCoursesWithProgress(ctx context.Context, token string)
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	internCourseProgress, err := e.store.GetInternCoursesProgress(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed processing of getting progress: %w", err)
+		return nil, models.ErrGetInternCoursesProgress.Wrap(err)
 	}
 
 	return internCourseProgress, nil
@@ -25,12 +24,12 @@ func (e *Engine) GetMentoringCoursesWithProgress(ctx context.Context, token stri
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	mentoringCourseProgress, err := e.store.GetMentoringCoursesProgress(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed processing of getting progress: %w", err)
+		return nil, models.ErrGetMentorCoursesProgress.Wrap(err)
 	}
 
 	return mentoringCourseProgress, nil
@@ -40,12 +39,12 @@ func (e *Engine) GetSpectatingCoursesWithProgress(ctx context.Context, token str
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	spectatingCourseProgress, err := e.store.GetSpectatingCoursesProgress(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed processing of getting progress: %w", err)
+		return nil, models.ErrGetSpectatorCoursesProgress.Wrap(err)
 	}
 
 	return spectatingCourseProgress, nil
@@ -55,18 +54,18 @@ func (e *Engine) GetCreatedCoursesWithProgress(ctx context.Context, token string
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-		return nil, fmt.Errorf("Faled role checking: %w", err)
+		return nil, models.ErrCheckAdmin.Wrap(err)
 	} else if !ok {
-		return nil, ErrAccessDenied
+		return nil, models.ErrAccessDenied
 	}
 
 	createdCourseProgress, err := e.store.GetCreatedCoursesProgress(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed processing of getting progress: %w", err)
+		return nil, models.ErrGetCreatedCoursesProgress.Wrap(err)
 	}
 
 	return createdCourseProgress, nil
@@ -76,18 +75,18 @@ func (e *Engine) GetInternCourseTracksWithProgress(ctx context.Context, token st
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "intern"); err != nil {
-		return nil, fmt.Errorf("failed checking user course role: %w", err)
+		return nil, models.ErrFindUserOnCourseByRole.Wrap(err)
 	} else if !ok {
 		return nil, models.ErrUserNotEnrolledAsIntern
 	}
 
 	tracksProgress, err := e.store.GetInternCourseTracksProgress(ctx, courseID, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed processing of getting tracks progress: %w", err)
+		return nil, models.ErrGetInternCourseTracksProgress.Wrap(err)
 	}
 
 	return tracksProgress, nil
@@ -97,18 +96,18 @@ func (e *Engine) GetInternTrackTasksWithProgress(ctx context.Context, token stri
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "intern"); err != nil {
-		return nil, fmt.Errorf("failed checking user course role: %w", err)
+		return nil, models.ErrFindUserOnCourseByRole.Wrap(err)
 	} else if !ok {
 		return nil, models.ErrUserNotEnrolledAsIntern
 	}
 
 	tasks, err := e.store.GetInternTrackTasksProgress(ctx, courseID, trackID, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed processing of getting track tasks: %w", err)
+		return nil, models.ErrGetInternTrackTasksProgress.Wrap(err)
 	}
 
 	return tasks, nil
@@ -118,7 +117,7 @@ func (e *Engine) GetCourseTracksStatsWithProgress(ctx context.Context, token str
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 	if err := e.IsEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
 		return nil, err
@@ -126,7 +125,7 @@ func (e *Engine) GetCourseTracksStatsWithProgress(ctx context.Context, token str
 
 	tracksStats, err := e.store.GetCourseTracksStatsProgress(ctx, courseID)
 	if err != nil {
-		return nil, fmt.Errorf("failed processing of getting course tracks stats: %w", err)
+		return nil, models.ErrGetCourseTracksStatsProgress.Wrap(err)
 	}
 
 	return tracksStats, nil
@@ -136,7 +135,7 @@ func (e *Engine) GetTrackTasksStatsWithProgress(ctx context.Context, token strin
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	if err := e.IsEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
@@ -145,7 +144,7 @@ func (e *Engine) GetTrackTasksStatsWithProgress(ctx context.Context, token strin
 
 	tasksStats, err := e.store.GetTrackTasksStatsProgress(ctx, courseID, trackID)
 	if err != nil {
-		return nil, fmt.Errorf("failed processing of getting track tasks stats: %w", err)
+		return nil, models.ErrGetTrackTasksStatsProgress.Wrap(err)
 	}
 
 	return tasksStats, nil

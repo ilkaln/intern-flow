@@ -16,32 +16,31 @@ func (e *Engine) UploadFile(ctx context.Context, token string, fileMetadata *mod
 
 	fileMetadata.CreatorID, err = e.ValidateSession(token)
 	if err != nil {
-		return 0, fmt.Errorf("Unauthorized user: %w", err)
+		return 0, models.ErrInactiveSession.Wrap(err)
 	}
 
 	fileMetadata.FileID, err = crypto.GenerateUniqueID()
 	if err != nil {
-		return 0, fmt.Errorf("Failed generation ID: %w", err)
+		return 0, models.ErrGenerateID.Wrap(err)
 	}
 
 	if err := os.MkdirAll(e.fileStoragePath, os.ModePerm); err != nil {
-		return 0, fmt.Errorf("failed to create file storage dir: %w", err)
+		return 0, models.ErrCreateStorageDir.Wrap(err)
 	}
 
 	fileMetadata.StoragePath = filepath.Join(
-		e.fileStoragePath, 
+		e.fileStoragePath,
 		fmt.Sprintf("%d%s", fileMetadata.FileID, filepath.Ext(fileMetadata.Name)),
 	)
 
 	dst, err := os.Create(fileMetadata.StoragePath)
 	if err != nil {
-		return 0, fmt.Errorf("failed to create target file on disk: %w", err)
+		return 0, models.ErrCreateFile.Wrap(err)
 	}
 	defer dst.Close()
 
-	_, err = io.Copy(dst, fileStream)
-	if err != nil {
-		return 0, fmt.Errorf("failed to write file to disk: %w", err)
+	if _, err = io.Copy(dst, fileStream); err != nil {
+		return 0, models.ErrWriteFile.Wrap(err)
 	}
 
 	err = e.store.AddFileMetadata(ctx, fileMetadata)
@@ -57,12 +56,12 @@ func (e *Engine) GetFileMetadata(ctx context.Context, token string, fileID int64
 
 	_, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	fileMetadata, err := e.store.GetFileMetadata(ctx, fileID)
 	if err != nil {
-		return nil, models.ErrGetFileData.Wrap(err) 
+		return nil, models.ErrGetFileData.Wrap(err)
 	}
 
 	return fileMetadata, nil

@@ -1,19 +1,9 @@
 package engine
 
 import (
-	"errors"
-	"fmt"
 	"intern-flow/internal/models"
 	"net/mail"
 	"strings"
-)
-
-var (
-	EmptyString           error = errors.New("empty string")
-	TooLongString         error = errors.New("too long string")
-	InvalidLenghtString   error = errors.New("invalid string lenght")
-	InvalidChar           error = errors.New("invalid char")
-	MissingNecessaryChars error = errors.New("missing necessary chars")
 )
 
 func isSmalLatinChar(ch byte) bool {
@@ -35,19 +25,19 @@ func isNumChar(ch byte) bool {
 func validateCapitalizeUserName(name *string) error {
 	s := []byte(*name)
 	if len(s) == 0 {
-		return EmptyString
+		return models.ErrEmptyString
 	}
 	if len(s) > 64 {
-		return TooLongString
+		return models.ErrTooLongString
 	}
 	if !isLatinChar((s[0])) || !isLatinChar((s[len(s)-1])) {
-		return InvalidChar
+		return models.ErrInvalidChar
 	}
 	for i := 0; i < len(s)-1; i++ {
 		ch1, ch2 := s[i], s[i+1]
 		if !((ch1 == '-' && isLatinChar(ch2)) ||
 			(ch2 == '-' && isLatinChar(ch1)) || (isLatinChar(ch1) && isLatinChar(ch2))) {
-			return InvalidChar
+			return models.ErrInvalidChar
 		}
 		if ch1 == '-' && ('a' <= ch2 && ch2 <= 'z') {
 			s[i+1] = (ch2 - 'a' + 'A')
@@ -65,14 +55,14 @@ func validateCapitalizeUserName(name *string) error {
 func validateUserUsername(username *string) error {
 	s := *username
 	if len(s) == 0 {
-		return EmptyString
+		return models.ErrEmptyString
 	}
 	if len(s) > 64 {
-		return TooLongString
+		return models.ErrTooLongString
 	}
 	for i := 0; i < len(s); i++ {
 		if ch := s[i]; !isLatinChar(ch) && !isNumChar(ch) && ch != '_' {
-			return InvalidChar
+			return models.ErrInvalidChar
 		}
 	}
 	return nil
@@ -88,7 +78,7 @@ func validateUserEmail(email *string) error {
 func validateUserPassword(password *string) error {
 	s := *password
 	if len(s) < 4 || 16 < len(s) {
-		return InvalidLenghtString
+		return models.ErrInvalidLengthString
 	}
 	hasCapLatinChars, hasSmalLatinChars, hasNumChars := false, false, false
 	for i := 0; i < len(s); i++ {
@@ -99,13 +89,13 @@ func validateUserPassword(password *string) error {
 		} else if isNumChar(ch) {
 			hasNumChars = true
 		} else {
-			return InvalidChar
+			return models.ErrInvalidChar
 		}
 	}
 	if hasCapLatinChars && hasSmalLatinChars && hasNumChars {
 		return nil
 	}
-	return MissingNecessaryChars
+	return models.ErrMissingNecessaryChars
 }
 
 func ValidateUserFields(user *models.User, password string) error {
@@ -115,19 +105,19 @@ func ValidateUserFields(user *models.User, password string) error {
 	user.Email = strings.TrimSpace(strings.ToLower(user.Email))
 
 	if err := validateCapitalizeUserName(&user.Name); err != nil {
-		return fmt.Errorf("invalid name: %w", err)
+		return models.ErrInvalidName.Wrap(err)
 	}
 	if err := validateCapitalizeUserName(&user.Surname); err != nil {
-		return fmt.Errorf("invalid surname: %w", err)
+		return models.ErrInvalidName.Wrap(err)
 	}
 	if err := validateUserUsername(&user.Username); err != nil {
-		return fmt.Errorf("invalid username: %w", err)
+		return models.ErrInvalidUsername.Wrap(err)
 	}
 	if err := validateUserEmail(&user.Email); err != nil {
-		return fmt.Errorf("invalid email: %w", err)
+		return models.ErrInvalidEmail.Wrap(err)
 	}
 	if err := validateUserPassword(&password); err != nil {
-		return fmt.Errorf("invalid password: %w", err)
+		return models.ErrInvalidPassword.Wrap(err)
 	}
 
 	return nil
@@ -140,16 +130,16 @@ func ValidateUserFieldsWithoutPassword(user *models.User) error {
 	user.Email = strings.TrimSpace(strings.ToLower(user.Email))
 
 	if err := validateCapitalizeUserName(&user.Name); err != nil {
-		return fmt.Errorf("invalid name: %w", err)
+		return models.ErrInvalidName.Wrap(err)
 	}
 	if err := validateCapitalizeUserName(&user.Surname); err != nil {
-		return fmt.Errorf("invalid surname: %w", err)
+		return models.ErrInvalidName.Wrap(err)
 	}
 	if err := validateUserUsername(&user.Username); err != nil {
-		return fmt.Errorf("invalid username: %w", err)
+		return models.ErrInvalidUsername.Wrap(err)
 	}
 	if err := validateUserEmail(&user.Email); err != nil {
-		return fmt.Errorf("invalid email: %w", err)
+		return models.ErrInvalidEmail.Wrap(err)
 	}
 
 	return nil
@@ -158,7 +148,7 @@ func ValidateUserFieldsWithoutPassword(user *models.User) error {
 func ValidateUserPassword(password string) error {
 
 	if err := validateUserPassword(&password); err != nil {
-		return fmt.Errorf("invalid password: %w", err)
+		return models.ErrInvalidPassword.Wrap(err)
 	}
 
 	return nil

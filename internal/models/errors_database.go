@@ -1,0 +1,88 @@
+package models
+
+// GLOBAL
+
+var (
+	ErrOpenConnection = &AppError{
+		Code: "failed to open database connection",
+	}
+
+	ErrPing = &AppError{
+		Code: "failed database ping",
+	}
+
+	ErrCreateMigrationSourceDriver = &AppError{
+		Code: "failed to create migration source driver",
+	}
+
+	ErrCreateMigrationDatabaseDriver = &AppError{
+		Code: "failed to create migration database driver",
+	}
+
+	ErrInitMigrations = &AppError{
+		Code: "failed to initialize migrations",
+	}
+
+	ErrRunMigrations = &AppError{
+		Code: "failed to run migrations",
+	}
+)
+
+var (
+	ErrDatabaseRequest = &AppError{
+		Code: "failed request to database",
+		Message: "Ошибка получения данных",
+	}
+
+	ErrScanObject = &AppError{
+		Code: "failed to scan object from database",
+	}
+
+	ErrRowsIteration = &AppError{
+		Code: "rows iteration error",
+	}
+)
+
+var (
+	ErrStartTransaction = &AppError{
+		Code: "failed to start transaction",
+	}
+
+	ErrCommitTransaction = &AppError{
+		Code: "failed to commit transaction",
+	}
+)
+
+// INVITES
+
+var (
+	ErrAlreadyActivated = &AppError{
+		Code: "invite code already activated",
+	}
+)
+
+var (
+	ErrLogInviteActivation = &AppError{
+		Code: "failed to log incite code activation",
+	}
+
+	ErrDeleteInvite = &AppError{
+		Code: "failed to delete invite code",
+	}
+)
+
+// USERS
+
+var (
+	ErrUpdateRole = &AppError{
+		Code: "failed to update user role",
+	}
+)
+
+// FILES
+
+var (
+	ErrFileNorFound = &AppError{
+		Code: "fine not found",
+	}
+)

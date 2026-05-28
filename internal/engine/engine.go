@@ -25,6 +25,8 @@ type Engine struct {
 
 	sessionRWMutex sync.RWMutex
 	sessions       map[string]Session
+
+	fileStoragePath string
 }
 
 func NewEngine(store *database.Storage) *Engine {

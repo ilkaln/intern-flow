@@ -2,8 +2,6 @@ package engine
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -12,35 +10,31 @@ import (
 	"intern-flow/internal/models"
 )
 
-var (
-	ErrInvalidInput error = errors.New("invalid input user data")
-)
-
 func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword string) error {
 	if err := ValidateUserFields(user, rawPassword); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidInput, err)
+		return models.ErrInvalidInputData.Wrap(err)
 	}
 
 	if users, err := e.store.GetUsersByUsername(ctx, user.Username); err != nil {
-		return fmt.Errorf("Failed getting users with the same username: %w", err)
+		return models.ErrGetUserByUsername.Wrap(err)
 	} else if len(users) > 0 {
-		return fmt.Errorf("Found users with the same username")
+		return models.ErrUserDuplicateUsername
 	}
 
 	if users, err := e.store.GetUsersByEmail(ctx, user.Email); err != nil {
-		return fmt.Errorf("Failed getting users with the same email: %w", err)
+		return models.ErrGetUserByEmail.Wrap(err)
 	} else if len(users) > 0 {
-		return fmt.Errorf("Found users with the same email")
+		return models.ErrUserDuplicateEmail
 	}
 
 	userID, err := crypto.GenerateUniqueID()
 	if err != nil {
-		return fmt.Errorf("Failed generation ID: %w", err)
+		return models.ErrGenerationID.Wrap(err)
 	}
 
 	hash, err := crypto.HashPassword(rawPassword, crypto.DefaultHashCost)
 	if err != nil {
-		return fmt.Errorf("Failed securing password by hash: %w", err)
+		return models.ErrHashPassword.Wrap(err)
 	}
 
 	user.UserID = userID
@@ -48,7 +42,7 @@ func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword st
 	user.RegTime = time.Now()
 
 	if err = e.store.AddUser(ctx, user); err != nil {
-		return fmt.Errorf("User did not add: %w", err)
+		return models.ErrAddUser.Wrap(err)
 	}
 
 	return nil
@@ -57,39 +51,39 @@ func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword st
 func (e *Engine) Login(ctx context.Context, identifier, rawPassword string) (string, error) {
 	identifier = strings.TrimSpace(identifier)
 	if identifier == "" {
-		return "", fmt.Errorf("Geting empty identifier")
+		return "", models.ErrEmptyIdentifier
 	} else if rawPassword == "" {
-		return "", fmt.Errorf("Geting empty password")
+		return "", models.ErrEmptyPassword
 	}
 
 	usersByUsername, err := e.store.GetUsersByUsername(ctx, identifier)
 	if err != nil {
-		return "", fmt.Errorf("Failed getting users with the same username: %w", err)
+		return "", models.ErrGetUserByUsername.Wrap(err)
 	}
 	usersByEmail, err := e.store.GetUsersByEmail(ctx, identifier)
 	if err != nil {
-		return "", fmt.Errorf("Failed getting users with the same email: %w", err)
+		return "", models.ErrGetUserByEmail.Wrap(err)
 	}
 
 	foundUsers := append(usersByUsername, usersByEmail...)
 	if len(foundUsers) < 1 {
-		return "", fmt.Errorf("Geting identifier not found")
+		return "", models.ErrIdentifierNotExists
 	} else if len(foundUsers) > 1 {
 		log.Printf("[CRITICAL] DATA CORRUPTION: found %d users for identifier '%s'", len(foundUsers), identifier)
-		return "", fmt.Errorf("Found more than one user by identifier")
+		return "", models.ErrDuplicateUser
 	}
 
 	user := foundUsers[0]
 
 	if ok, err := crypto.ComparePasswordAndHash(rawPassword, user.PasswordHash); err != nil {
-		return "", fmt.Errorf("Falid comparing password")
+		return "", models.ErrComparePassword.Wrap(err)
 	} else if !ok {
-		return "", fmt.Errorf("Invalid password")
+		return "", models.ErrWrongPassword
 	}
 
 	token, err := crypto.GenerateSecureToken(crypto.MinSecureTokenLength)
 	if err != nil {
-		return "", fmt.Errorf("Failed generation session token: %w", err)
+		return "", models.ErrGenerateSecureToken.Wrap(err)
 	}
 
 	e.sessionRWMutex.Lock()
@@ -106,7 +100,7 @@ func (e *Engine) GetMyUserID(ctx context.Context, token string) (int64, error) {
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return 0, fmt.Errorf("Unauthorized user: %w", err)
+		return 0, models.ErrInactiveSession.Wrap(err)
 	}
 
 	return userID, nil
@@ -116,12 +110,12 @@ func (e *Engine) GetUserProfile(ctx context.Context, token string, userID int64)
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	user, err := e.store.GetUserByID(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed processing of getting user: %w", err)
+		return nil, models.ErrGetUserByID.Wrap(err)
 	}
 
 	return user, nil
@@ -131,31 +125,31 @@ func (e *Engine) UpdateUserProfile(ctx context.Context, token string, new_user *
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return fmt.Errorf("Unauthorized user: %w", err)
+		return models.ErrInactiveSession.Wrap(err)
 	}
 
 	user, err := e.store.GetUserByID(ctx, userID)
 	if err != nil {
-		return fmt.Errorf("Failed getting user: %w", err)
+		return models.ErrGetUserByID.Wrap(err)
 	}
 
 	if err := ValidateUserFieldsWithoutPassword(user); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidInput, err)
+		return models.ErrInvalidInputData.Wrap(err)
 	}
 
 	if new_user.Username != user.Username {
 		if users, err := e.store.GetUsersByUsername(ctx, new_user.Username); err != nil {
-			return fmt.Errorf("Failed getting users with the same username: %w", err)
+			return models.ErrGetUserByUsername.Wrap(err)
 		} else if len(users) > 0 {
-			return fmt.Errorf("Found users with the same username")
+			return models.ErrUserDuplicateUsername
 		}
 	}
 
 	if new_user.Email != user.Email {
 		if users, err := e.store.GetUsersByEmail(ctx, new_user.Email); err != nil {
-			return fmt.Errorf("Failed getting users with the same email: %w", err)
+			return models.ErrGetUserByEmail.Wrap(err)
 		} else if len(users) > 0 {
-			return fmt.Errorf("Found users with the same email")
+			return models.ErrUserDuplicateEmail
 		}
 	}
 
@@ -174,27 +168,27 @@ func (e *Engine) UpdateUserPassword(ctx context.Context, token string, password,
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return fmt.Errorf("Unauthorized user: %w", err)
+		return models.ErrInactiveSession.Wrap(err)
 	}
 
 	user, err := e.store.GetUserByID(ctx, userID)
 	if err != nil {
-		return fmt.Errorf("Failed getting user: %w", err)
+		return models.ErrGetUserByID.Wrap(err)
 	}
 
 	if ok, err := crypto.ComparePasswordAndHash(password, user.PasswordHash); err != nil {
-		return fmt.Errorf("Falid comparing password")
+		return models.ErrComparePassword.Wrap(err)
 	} else if !ok {
-		return fmt.Errorf("Invalid password")
+		return models.ErrWrongPassword
 	}
 
 	if err := ValidateUserPassword(new_password); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidInput, err)
+		return models.ErrInvalidInputData.Wrap(err)
 	}
 
 	hash, err := crypto.HashPassword(new_password, crypto.DefaultHashCost)
 	if err != nil {
-		return fmt.Errorf("Failed securing password by hash: %w", err)
+		return models.ErrHashPassword.Wrap(err)
 	}
 
 	user.PasswordHash = hash
@@ -208,13 +202,13 @@ func (e *Engine) UpdateUserPassword(ctx context.Context, token string, password,
 
 func (e *Engine) IsEnrollAsMentorSpectatorAdmin(ctx context.Context, userID, courseID int64) error {
 	if isMentor, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "mentor"); err != nil {
-		return fmt.Errorf("failed checking mentor role: %w", err)
+		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
 	} else if !isMentor {
 		if isSpectator, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "spectator"); err != nil {
-			return fmt.Errorf("failed checking spectator role: %w", err)
+			return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as spectator")
 		} else if !isSpectator {
 			if creatorID, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-				return fmt.Errorf("failed checking admin role: %w", err)
+				return models.ErrGetCourseCreator.Wrap(err)
 			} else if creatorID.UserID != userID {
 				return models.ErrUserNotEnrolledAsIntern
 			}
@@ -227,7 +221,7 @@ func (e *Engine) GetCourseUsersByRole(ctx context.Context, token string, courseI
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, fmt.Errorf("Unauthorized user: %w", err)
+		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
 	if err := e.IsEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
@@ -236,7 +230,7 @@ func (e *Engine) GetCourseUsersByRole(ctx context.Context, token string, courseI
 
 	users, err := e.store.GetCourseUsersByRole(ctx, courseID, role)
 	if err != nil {
-		return nil, fmt.Errorf("failed processing of getting %s of course: %w", role, err)
+		return nil, models.ErrGetCourseUsersByRole.Wrap(err)
 	}
 
 	return users, nil
