@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"intern-flow/internal/models"
 )
 
@@ -25,7 +24,7 @@ const (
 func (s *Storage) AddFileMetadata(ctx context.Context, file *models.FileMetadata) error {
 	_, err := s.db.ExecContext(ctx, addFileMetadataQuery, file.FileID, file.CreatorID, file.Name, file.Description, file.SizeBytes, file.StoragePath)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -45,9 +44,9 @@ func (s *Storage) GetFileMetadata(ctx context.Context, fileID int64) (*models.Fi
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("file not found: %w", err)
+			return nil, models.ErrFileNorFound.Wrap(err)
 		}
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrScanObject.Wrap(err)
 	}
 
 	return &fileMetadata, nil

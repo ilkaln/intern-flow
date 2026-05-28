@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"fmt"
 	"intern-flow/internal/models"
 	"math"
 )
@@ -41,7 +40,7 @@ func (s *Storage) GetInternCoursesProgress(ctx context.Context, userID int64) ([
 
 	rows, err := s.db.QueryContext(ctx, getInternCoursesProgressQuery, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query courses progress: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -59,7 +58,7 @@ func (s *Storage) GetInternCoursesProgress(ctx context.Context, userID int64) ([
 			&completedTasks,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("Failed scanning progress: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 
 		if totalTasks > 0 {
@@ -73,7 +72,7 @@ func (s *Storage) GetInternCoursesProgress(ctx context.Context, userID int64) ([
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return results, nil
@@ -82,7 +81,7 @@ func (s *Storage) GetInternCoursesProgress(ctx context.Context, userID int64) ([
 func (s *Storage) GetInternCourseTracksProgress(ctx context.Context, courseID, userID int64) ([]models.TrackProgress, error) {
 	rows, err := s.db.QueryContext(ctx, getInternCourseTracksProgressQuery, courseID, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query course tracks progress: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -100,7 +99,7 @@ func (s *Storage) GetInternCourseTracksProgress(ctx context.Context, courseID, u
 			&completedTasks,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed scanning track progress: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 
 		if totalTasks > 0 {
@@ -114,7 +113,7 @@ func (s *Storage) GetInternCourseTracksProgress(ctx context.Context, courseID, u
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return tracks, nil
@@ -123,7 +122,7 @@ func (s *Storage) GetInternCourseTracksProgress(ctx context.Context, courseID, u
 func (s *Storage) GetInternTrackTasksProgress(ctx context.Context, courseID, trackID, userID int64) ([]models.TaskProgress, error) {
 	rows, err := s.db.QueryContext(ctx, getInternTrackTasksProgressQuery, courseID, trackID, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query track tasks progress: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -139,14 +138,14 @@ func (s *Storage) GetInternTrackTasksProgress(ctx context.Context, courseID, tra
 			&tp.PersonalTaskStatus,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed scanning task progress: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 
 		tasks = append(tasks, tp)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return tasks, nil

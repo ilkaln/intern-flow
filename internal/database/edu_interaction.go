@@ -3,7 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
-	"fmt"
+	"intern-flow/internal/models"
 )
 
 const (
@@ -75,7 +75,7 @@ const (
 func (s *Storage) AddTaskToTrack(ctx context.Context, trackID, taskID int64) error {
 	_, err := s.db.ExecContext(ctx, addTaskToTrackQuery, trackID, taskID)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
@@ -83,7 +83,7 @@ func (s *Storage) AddTaskToTrack(ctx context.Context, trackID, taskID int64) err
 func (s *Storage) RemoveTaskFromTrackByID(ctx context.Context, trackID, taskID int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("Failed starting of transaction: %w", err)
+		return models.ErrStartTransaction.Wrap(err)
 	}
 	defer tx.Rollback()
 
@@ -93,40 +93,48 @@ func (s *Storage) RemoveTaskFromTrackByID(ctx context.Context, trackID, taskID i
 		if err == sql.ErrNoRows {
 			return nil
 		}
-		return fmt.Errorf("Failed request to database - find position: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "find position")
 	}
 
 	_, err = tx.ExecContext(ctx, removeTaskFromTrackByIDQuery, trackID, taskID)
 	if err != nil {
-		return fmt.Errorf("Failed request to database - remove: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "remove")
 	}
 
 	_, err = tx.ExecContext(ctx, reorderTasksTrackQuery, trackID, position)
 	if err != nil {
-		return fmt.Errorf("Failed request to database - reorder: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "reorder")
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
+	return nil
 }
 
 func (s *Storage) RemoveTaskFromTrackByPosition(ctx context.Context, trackID int64, position int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("Failed to start transaction: %w", err)
+		return models.ErrStartTransaction.Wrap(err)
 	}
 	defer tx.Rollback()
 
 	_, err = tx.ExecContext(ctx, removeTaskFromTrackByPositionQuery, trackID, position)
 	if err != nil {
-		return fmt.Errorf("Failed request to database - remove: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "remove")
 	}
 
 	_, err = tx.ExecContext(ctx, reorderTasksTrackQuery, trackID, position)
 	if err != nil {
-		return fmt.Errorf("Failed request to database - reorder: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "reorder")
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
+	return nil
 }
 
 func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 int) error {
@@ -135,7 +143,7 @@ func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 
 	}
 	_, err := s.db.ExecContext(ctx, swapTasksTrackQuery, trackID, pos1, pos2)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
@@ -145,7 +153,7 @@ func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 
 func (s *Storage) AddTrackToCourse(ctx context.Context, courseID, trackID int64) error {
 	_, err := s.db.ExecContext(ctx, addTrackToCourseQuery, courseID, trackID)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
@@ -153,7 +161,7 @@ func (s *Storage) AddTrackToCourse(ctx context.Context, courseID, trackID int64)
 func (s *Storage) RemoveTrackFromCourseByID(ctx context.Context, courseID, trackID int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("Failed starting of transaction: %w", err)
+		return models.ErrStartTransaction.Wrap(err)
 	}
 	defer tx.Rollback()
 
@@ -163,40 +171,48 @@ func (s *Storage) RemoveTrackFromCourseByID(ctx context.Context, courseID, track
 		if err == sql.ErrNoRows {
 			return nil
 		}
-		return fmt.Errorf("Failed request to database - find position: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "find position")
 	}
 
 	_, err = tx.ExecContext(ctx, removeTrackFromCourseByIDQuery, courseID, trackID)
 	if err != nil {
-		return fmt.Errorf("Failed request to database - remove: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "remove")
 	}
 
 	_, err = tx.ExecContext(ctx, reorderTracksCourseQuery, courseID, position)
 	if err != nil {
-		return fmt.Errorf("Failed request to database - reorder: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "reorder")
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
+	return nil
 }
 
 func (s *Storage) RemoveTrackFromCourseByPosition(ctx context.Context, courseID int64, position int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("Failed starting of transaction: %w", err)
+		return models.ErrStartTransaction.Wrap(err)
 	}
 	defer tx.Rollback()
 
 	_, err = tx.ExecContext(ctx, removeTrackFromCourseByPositionQuery, courseID, position)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "remove")
 	}
 
 	_, err = tx.ExecContext(ctx, reorderTracksCourseQuery, courseID, position)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.WrapWithComment(err, "reorder")
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
+	return nil
 }
 
 func (s *Storage) SwapTracksCourse(ctx context.Context, courseID int64, pos1, pos2 int) error {
@@ -205,7 +221,7 @@ func (s *Storage) SwapTracksCourse(ctx context.Context, courseID int64, pos1, po
 	}
 	_, err := s.db.ExecContext(ctx, swapTracksCourseQuery, courseID, pos1, pos2)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }

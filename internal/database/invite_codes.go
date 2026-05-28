@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"intern-flow/internal/models"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -53,7 +52,7 @@ const (
 func (s *Storage) ClearUnactiveInviteCodes(ctx context.Context) error {
 
 	if _, err := s.db.ExecContext(ctx, clearUnactiveInviteCodesQuery); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -69,7 +68,7 @@ func (s *Storage) AddInviteCode(ctx context.Context, invite *models.InviteCode) 
 		invite.ExpiresAt,
 		invite.ActivationsLeft,
 	); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -77,7 +76,7 @@ func (s *Storage) AddInviteCode(ctx context.Context, invite *models.InviteCode) 
 
 func (s *Storage) DeleteInviteCodeQuery(ctx context.Context, tx *sql.Tx, code string) error {
 	if _, err := tx.ExecContext(ctx, deleteInviteCodeQuery, code); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
@@ -86,7 +85,7 @@ func (s *Storage) GetInviteCodesByCreatorID(ctx context.Context, creator_id int6
 
 	rows, err := s.db.QueryContext(ctx, getInviteCodesByCreatorIDQuery, creator_id)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -102,13 +101,13 @@ func (s *Storage) GetInviteCodesByCreatorID(ctx context.Context, creator_id int6
 			&c.ExpiresAt,
 			&c.ActivationsLeft,
 		); err != nil {
-			return nil, fmt.Errorf("Failed scaning invite code: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 		inviteCodes = append(inviteCodes, c)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return inviteCodes, nil
@@ -118,7 +117,7 @@ func (s *Storage) GetInviteCodesByCourseID(ctx context.Context, course_id int64)
 
 	rows, err := s.db.QueryContext(ctx, getInviteCodesByCourseIDQuery, course_id)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -134,13 +133,13 @@ func (s *Storage) GetInviteCodesByCourseID(ctx context.Context, course_id int64)
 			&c.ExpiresAt,
 			&c.ActivationsLeft,
 		); err != nil {
-			return nil, fmt.Errorf("Failed scaning invite code: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 		inviteCodes = append(inviteCodes, c)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return inviteCodes, nil
@@ -150,9 +149,9 @@ func (s *Storage) LogInviteCodeActivation(ctx context.Context, tx *sql.Tx, userI
 	if _, err := tx.ExecContext(ctx, logInviteCodeActivationQuery, code, userID); err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return fmt.Errorf("already activated")
+			return models.ErrAlreadyActivated
 		}
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
@@ -160,13 +159,13 @@ func (s *Storage) LogInviteCodeActivation(ctx context.Context, tx *sql.Tx, userI
 func (s *Storage) UseInviteCode(ctx context.Context, userID int64, code string) (*models.InviteCode, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, fmt.Errorf("Failed starting of transaction: %w", err)
+		return nil, models.ErrStartTransaction.Wrap(err)
 	}
 
 	defer tx.Rollback()
 
 	if err := s.LogInviteCodeActivation(ctx, tx, userID, code); err != nil {
-		return nil, fmt.Errorf("Failed activation loging: %w", err)
+		return nil, models.ErrLogInviteActivation.Wrap(err)
 	}
 
 	var invite models.InviteCode
@@ -179,22 +178,22 @@ func (s *Storage) UseInviteCode(ctx context.Context, userID int64, code string) 
 		&invite.ActivationsLeft,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrScanObject.Wrap(err)
 	}
 
 	role := models.UserRole{CourseID: invite.CourseID, Role: invite.TargetRole}
 	if err := s.UpdateUserRoleCourse(ctx, tx, userID, &role); err != nil {
-		return nil, fmt.Errorf("Failed updating user role: %w", err)
+		return nil, models.ErrUpdateRole.Wrap(err)
 	}
 
 	if invite.ActivationsLeft == 0 {
 		if err := s.DeleteInviteCodeQuery(ctx, tx, code); err != nil {
-			return nil, fmt.Errorf("Failed deleting unactive invite code: %w", err)
+			return nil, models.ErrDeleteInvite.Wrap(err)
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("Failed commiting of transaction: %w", err)
+		return nil, models.ErrCommitTransaction.Wrap(err)
 	}
 
 	return &invite, nil
