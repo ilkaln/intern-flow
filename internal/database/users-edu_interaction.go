@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"intern-flow/internal/models"
 )
 
@@ -94,28 +93,28 @@ const (
 
 func (s *Storage) SetUserRoleCourse(ctx context.Context, role *models.UserRole, userID int64) error {
 	if _, err := s.db.ExecContext(ctx, setUserRoleCourseQuery, role.CourseID, userID, role.Role); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
 
 func (s *Storage) RemoveUserRoleCourse(ctx context.Context, courseID, userID int64) error {
 	if _, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
 
 func (s *Storage) RemoveUserFromCourseByRole(ctx context.Context, courseID, userID int64, role models.RoleType) error {
 	if _, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID, role); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
 
 func (s *Storage) UpdateUserRoleCourse(ctx context.Context, tx *sql.Tx, userID int64, role *models.UserRole) error {
 	if _, err := tx.ExecContext(ctx, updateUserRoleCourseQuery, role.CourseID, userID, role.Role); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
@@ -123,7 +122,7 @@ func (s *Storage) UpdateUserRoleCourse(ctx context.Context, tx *sql.Tx, userID i
 func (s *Storage) GetCourseUsers(ctx context.Context, courseID int64) ([]models.User, error) {
 	rows, err := s.db.QueryContext(ctx, getCourseUsersQuery, courseID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -131,7 +130,7 @@ func (s *Storage) GetCourseUsers(ctx context.Context, courseID int64) ([]models.
 	for rows.Next() {
 		var u models.User
 		if err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime); err != nil {
-			return nil, fmt.Errorf("Failed scaning course user: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 		users = append(users, u)
 	}
@@ -141,7 +140,7 @@ func (s *Storage) GetCourseUsers(ctx context.Context, courseID int64) ([]models.
 func (s *Storage) GetCourseUsersByRole(ctx context.Context, courseID int64, role models.RoleType) ([]models.User, error) {
 	rows, err := s.db.QueryContext(ctx, getCourseUsersByRoleQuery, courseID, role)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -150,7 +149,7 @@ func (s *Storage) GetCourseUsersByRole(ctx context.Context, courseID int64, role
 		var u models.User
 		err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime)
 		if err != nil {
-			return nil, fmt.Errorf("Failed scaning course student: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 		students = append(students, u)
 	}
@@ -163,7 +162,7 @@ func (s *Storage) GetCourseCreator(ctx context.Context, courseID int64) (*models
 	if err := s.db.QueryRowContext(ctx, getCourseCreatorQuery, courseID).Scan(
 		&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime,
 	); err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrScanObject.Wrap(err)
 	}
 	return &u, nil
 }
@@ -171,7 +170,7 @@ func (s *Storage) GetCourseCreator(ctx context.Context, courseID int64) (*models
 func (s *Storage) GetUserCoursesByRole(ctx context.Context, userID int64, role models.RoleType) ([]models.Course, error) {
 	rows, err := s.db.QueryContext(ctx, getUserCoursesByRoleQuery, userID, role)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -192,12 +191,12 @@ func (s *Storage) GetUserCoursesByRole(ctx context.Context, userID int64, role m
 			&course.CreationTime,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("Failed scaning course: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 
 		if len(attachmentsBytes) > 0 {
 			if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
-				return nil, fmt.Errorf("Failed unmarshal of attachments for course %d: %w", course.CourseID, err)
+				return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
 			}
 		} else {
 			course.Attachments = make([]models.Attachment, 0)
@@ -207,7 +206,7 @@ func (s *Storage) GetUserCoursesByRole(ctx context.Context, userID int64, role m
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return courses, nil
@@ -216,7 +215,7 @@ func (s *Storage) GetUserCoursesByRole(ctx context.Context, userID int64, role m
 func (s *Storage) GetCreatedCourses(ctx context.Context, userID int64) ([]models.Course, error) {
 	rows, err := s.db.QueryContext(ctx, getCreatedCoursesQuery, userID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -237,12 +236,12 @@ func (s *Storage) GetCreatedCourses(ctx context.Context, userID int64) ([]models
 			&course.CreationTime,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("Failed scaning course: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 
 		if len(attachmentsBytes) > 0 {
 			if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
-				return nil, fmt.Errorf("Failed unmarshal of attachments for course %d: %w", course.CourseID, err)
+				return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
 			}
 		} else {
 			course.Attachments = make([]models.Attachment, 0)
@@ -252,7 +251,7 @@ func (s *Storage) GetCreatedCourses(ctx context.Context, userID int64) ([]models
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return courses, nil
@@ -262,7 +261,7 @@ func (s *Storage) IsUserOnCourseByRole(ctx context.Context, userID, courseID int
 	var exists bool
 
 	if err := s.db.QueryRowContext(ctx, isUserOnCourseQuery, courseID, userID, role).Scan(&exists); err != nil {
-		return false, fmt.Errorf("Failed checking user existence: %w", err)
+		return false, models.ErrScanObject.Wrap(err)
 	}
 
 	return exists, nil
@@ -272,7 +271,7 @@ func (s *Storage) GetUserRoleCourse(ctx context.Context, userID, courseID int64)
 	var role models.RoleType
 
 	if err := s.db.QueryRowContext(ctx, getUserRoleCourseQuery, userID, courseID).Scan(&role); err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrScanObject.Wrap(err)
 	}
 
 	return &role, nil
@@ -280,14 +279,14 @@ func (s *Storage) GetUserRoleCourse(ctx context.Context, userID, courseID int64)
 
 func (s *Storage) SetMentorToUserCourse(ctx context.Context, userID, mentorID, courseID int64) error {
 	if _, err := s.db.ExecContext(ctx, setMentorToUserCourseQuery, courseID, mentorID, userID); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
 
 func (s *Storage) RemoveMentorFromUserCourse(ctx context.Context, userID, mentorID, courseID int64) error {
 	if _, err := s.db.ExecContext(ctx, setMentorToUserCourseQuery, courseID, mentorID, userID); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }

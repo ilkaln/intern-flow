@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"fmt"
 	"intern-flow/internal/models"
 )
 
@@ -43,16 +42,16 @@ const (
 
 func (s *Storage) AddUser(ctx context.Context, user *models.User) error {
 
-	if _, err := s.db.ExecContext(ctx, addUserQuery, 
-		user.UserID, 
-		user.Username, 
-		user.PasswordHash, 
-		user.Name, 
+	if _, err := s.db.ExecContext(ctx, addUserQuery,
+		user.UserID,
+		user.Username,
+		user.PasswordHash,
+		user.Name,
 		user.Surname,
-		user.Email, 
+		user.Email,
 		user.RegTime,
 	); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -72,7 +71,7 @@ func (s *Storage) GetUserByID(ctx context.Context, userID int64) (*models.User, 
 	)
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrScanObject.Wrap(err)
 	}
 
 	return &user, nil
@@ -82,7 +81,7 @@ func (s *Storage) GetUsersByEmail(ctx context.Context, email string) ([]models.U
 
 	rows, err := s.db.QueryContext(ctx, getUsesrByEmailQuery, email)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -100,13 +99,13 @@ func (s *Storage) GetUsersByEmail(ctx context.Context, email string) ([]models.U
 			&u.Email,
 			&u.RegTime,
 		); err != nil {
-			return nil, fmt.Errorf("Failed scaning user: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 		users = append(users, u)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return users, nil
@@ -116,7 +115,7 @@ func (s *Storage) GetUsersByUsername(ctx context.Context, username string) ([]mo
 
 	rows, err := s.db.QueryContext(ctx, getUsesrByUsernameQuery, username)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -134,13 +133,13 @@ func (s *Storage) GetUsersByUsername(ctx context.Context, username string) ([]mo
 			&u.Email,
 			&u.RegTime,
 		); err != nil {
-			return nil, fmt.Errorf("Failed scaning user: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 		users = append(users, u)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return users, nil
@@ -158,7 +157,7 @@ func (s *Storage) UpdateUser(ctx context.Context, user *models.User) error {
 		user.Email,
 	)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -167,7 +166,7 @@ func (s *Storage) UpdateUser(ctx context.Context, user *models.User) error {
 func (s *Storage) DeleteUser(ctx context.Context, userID string) error {
 	_, err := s.db.ExecContext(ctx, deleteUserQuery, userID)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil

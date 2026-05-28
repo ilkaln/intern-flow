@@ -2,7 +2,7 @@ package database
 
 import (
 	"context"
-	"fmt"
+	"intern-flow/internal/models"
 )
 
 const (
@@ -34,24 +34,24 @@ const (
 
 func (s *Storage) SetAdmin(ctx context.Context, userID int64) error {
 	if _, err := s.db.ExecContext(ctx, setAdminQuery, userID); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
 
 func (s *Storage) RemoveAdmin(ctx context.Context, userID int64) error {
 	if _, err := s.db.ExecContext(ctx, removeAdminQuery, userID); err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
 
 func (s *Storage) IsAdmin(ctx context.Context, userID int64) (bool, error) {
 	var exists bool
-	
+
 	if err := s.db.QueryRowContext(ctx, isAdminQuery, userID).Scan(&exists); err != nil {
-		return false, fmt.Errorf("Failed request to database: %w", err)
+		return false, models.ErrScanObject.Wrap(err)
 	}
-	
+
 	return exists, nil
 }
