@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"fmt"
+	"intern-flow/internal/models"
 	"math/big"
 	"time"
 
@@ -31,7 +31,7 @@ func GenerateSecureToken(length int) (string, error) {
 	bytes := make([]byte, bytesCount)
 
 	if _, err := rand.Read(bytes); err != nil {
-		return "", fmt.Errorf("Failed reading random bytes: %w", err)
+		return "", models.ErrReadBytes.Wrap(err)
 	}
 	return hex.EncodeToString(bytes), nil
 }
@@ -43,7 +43,7 @@ func GenerateUniqueID() (int64, error) {
 	maxRandom := big.NewInt(IDRandomMax)
 	randomNum, err := rand.Int(rand.Reader, maxRandom)
 	if err != nil {
-		return 0, fmt.Errorf("Failed generation random ID tail: %w", err)
+		return 0, models.ErrGenerateRandIDTail.Wrap(err)
 	}
 
 	uniqueID := (now%IDModulTime)*IDRandomMax + randomNum.Int64()
@@ -59,7 +59,7 @@ func GenerateInviteCode(length int) (string, error) {
 	for i := 0; i < length; i++ {
 		randomIndex, err := rand.Int(rand.Reader, charsetLength)
 		if err != nil {
-			return "", fmt.Errorf("Failed generation crypto random number: %w", err)
+			return "", models.ErrGenerateRandNumber.Wrap(err)
 		}
 		code[i] = inviteCharset[randomIndex.Int64()]
 	}
@@ -70,7 +70,7 @@ func GenerateInviteCode(length int) (string, error) {
 func HashPassword(password string, cost int) (string, error) {
 	bytes, err := bcrypt.GenerateFromPassword([]byte(password), max(bcrypt.DefaultCost, cost))
 	if err != nil {
-		return "", fmt.Errorf("Failed hash generation: %w", err)
+		return "", models.ErrGenerateHash.Wrap(err)
 	}
 	return string(bytes), nil
 }
@@ -88,7 +88,7 @@ func ComparePasswordAndHash(password, hash string) (bool, error) {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 			return false, nil
 		}
-		return false, fmt.Errorf("Failed bcrypt comparing password and hash: %w", err)
+		return false, models.ErrBcryptCompare.Wrap(err)
 	}
 
 	return true, nil
