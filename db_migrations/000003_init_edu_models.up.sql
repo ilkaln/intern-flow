@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     name VARCHAR(128) NOT NULL,
     description TEXT,
     type task_type_enum NOT NULL,
+    title VARCHAR(128) NOT NULL,
     content TEXT,
     condition TEXT NOT NULL,
     answer_data JSONB DEFAULT NULL,

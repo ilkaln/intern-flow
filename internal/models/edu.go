@@ -27,6 +27,7 @@ type Task struct {
 	Name         string       `json:"name"`
 	Description  string       `json:"description"`
 	Type         TaskType     `json:"type"`
+	Title        string       `json:"title"`
 	Content      string       `json:"content"`
 	Condition    string       `json:"condition"`
 	AnswerData   *QuizOptions `json:"answer_data"`
