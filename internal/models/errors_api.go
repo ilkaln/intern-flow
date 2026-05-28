@@ -17,7 +17,7 @@ var (
 	}
 
 	ErrFailedLog = &AppError{
-		Code: "failed_registration",
+		Code: "failed_logining",
 	}
 
 	ErrGetMyUserID = &AppError{
@@ -34,6 +34,42 @@ var (
 
 	ErrFaledValidation = &AppError{
 		Code: "failed_invite_code__validation",
+	}
+)
+
+// EDU
+
+var (
+	ErrCreateTask = &AppError{
+		Code:    "failed to create task",
+		Message: "Ошибка сохранения задачи",
+	}
+
+	ErrCreateTrack = &AppError{
+		Code:    "failed to create track",
+		Message: "Ошибка сохранения трека",
+	}
+
+	ErrCreateCourse = &AppError{
+		Code:    "failed to create course",
+		Message: "Ошибка сохранения трека",
+	}
+)
+
+var (
+	ErrUpdateTask = &AppError{
+		Code:    "failed to update task",
+		Message: "Ошибка сохранения задачи",
+	}
+
+	ErrUpdateTrack = &AppError{
+		Code:    "failed to update track",
+		Message: "Ошибка сохранения задачи",
+	}
+
+	ErrUpdateCourse = &AppError{
+		Code:    "failed to update course",
+		Message: "Ошибка сохранения задачи",
 	}
 )
 
@@ -54,13 +90,6 @@ var (
 
 	ErrGetCreatedCourses = &AppError{
 		Code: "failed_getting_created_courses",
-	}
-)
-
-var (
-	ErrUserNotEnrolledAsIntern = &AppError{
-		Code:    "user_not_enrolled_as_intern",
-		Message: "Пользователь не прикреплен к курсу",
 	}
 )
 
@@ -97,6 +126,8 @@ var (
 		Code: "failed_getting_course_spectators",
 	}
 )
+
+// Getting USERS
 
 var (
 	ErrGetUserProfile = &AppError{

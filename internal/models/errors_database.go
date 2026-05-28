@@ -30,7 +30,7 @@ var (
 
 var (
 	ErrDatabaseRequest = &AppError{
-		Code: "failed request to database",
+		Code:    "failed request to database",
 		Message: "Ошибка получения данных",
 	}
 

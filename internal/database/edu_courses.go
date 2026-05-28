@@ -3,10 +3,7 @@ package database
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"intern-flow/internal/crypto"
 	"intern-flow/internal/models"
-	"time"
 )
 
 const (
@@ -35,20 +32,12 @@ const (
 
 func (s *Storage) AddCourse(ctx context.Context, course *models.Course) error {
 	var err error
-
-	course.CourseID, err = crypto.GenerateUniqueID()
-	if err != nil {
-		return fmt.Errorf("Failed generation ID: %w", err)
-	}
-
-	course.CreationTime = time.Now()
-
 	attachmentsJSON := []byte("[]")
 
 	if course.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(course.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshal of attachments: %w", err)
+			return models.ErrFailedMarshalAttachments.Wrap(err)
 		}
 	}
 
@@ -62,7 +51,7 @@ func (s *Storage) AddCourse(ctx context.Context, course *models.Course) error {
 	)
 
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -83,12 +72,12 @@ func (s *Storage) GetCourseByID(ctx context.Context, courseID int64) (*models.Co
 		&course.CreationTime,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrScanObject.Wrap(err)
 	}
 
 	if len(attachmentsBytes) > 0 {
 		if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
-			return nil, fmt.Errorf("Failed unmarshalinf of attachments: %w", err)
+			return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
 		}
 	} else {
 		course.Attachments = make([]models.Attachment, 0)
@@ -105,7 +94,7 @@ func (s *Storage) UpdateCourse(ctx context.Context, course *models.Course) error
 	if course.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(course.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshaling of attachments: %w", err)
+			return models.ErrFailedMarshalAttachments.Wrap(err)
 		}
 	}
 
@@ -119,7 +108,7 @@ func (s *Storage) UpdateCourse(ctx context.Context, course *models.Course) error
 	)
 
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -128,7 +117,7 @@ func (s *Storage) UpdateCourse(ctx context.Context, course *models.Course) error
 func (s *Storage) DeleteCourse(ctx context.Context, courseID int64) error {
 	_, err := s.db.ExecContext(ctx, deleteCourseQuery, courseID)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil

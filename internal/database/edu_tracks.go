@@ -3,10 +3,7 @@ package database
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"intern-flow/internal/crypto"
 	"intern-flow/internal/models"
-	"time"
 )
 
 const (
@@ -19,6 +16,13 @@ const (
 		SELECT track_id, creator_id,  name, description, attachments, creation_time
 		FROM tracks
 		WHERE track_id = $1;
+	`
+
+	getTracksByCourseIDQuery string = `
+		SELECT t.track_id, t.creator_id, t.name, t.description, t.attachments, t.creation_time
+		FROM course_tracks ct
+		INNER JOIN tracks t ON ct.track_id = t.track_id
+		WHERE ct.course_id = $1;
 	`
 
 	updateTrackQuery string = `
@@ -35,20 +39,12 @@ const (
 
 func (s *Storage) AddTrack(ctx context.Context, track *models.Track) error {
 	var err error
-
-	track.TrackID, err = crypto.GenerateUniqueID()
-	if err != nil {
-		return fmt.Errorf("Failed generation ID: %w", err)
-	}
-
-	track.CreationTime = time.Now()
-
 	attachmentsJSON := []byte("[]")
 
 	if track.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(track.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshal of attachments: %w", err)
+			return models.ErrFailedMarshalAttachments.Wrap(err)
 		}
 	}
 
@@ -62,7 +58,7 @@ func (s *Storage) AddTrack(ctx context.Context, track *models.Track) error {
 	)
 
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -83,18 +79,64 @@ func (s *Storage) GetTrackByID(ctx context.Context, trackID int64) (*models.Trac
 		&track.CreationTime,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	if len(attachmentsBytes) > 0 {
 		if err = json.Unmarshal(attachmentsBytes, &track.Attachments); err != nil {
-			return nil, fmt.Errorf("Failed unmarshaling of attachments: %w", err)
+			return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
 		}
 	} else {
 		track.Attachments = make([]models.Attachment, 0)
 	}
 
 	return &track, nil
+}
+
+func (s *Storage) GetTracksByCourseID(ctx context.Context, courseID int64) ([]models.Track, error) {
+
+	rows, err := s.db.QueryContext(ctx, getTracksByCourseIDQuery, courseID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	tracks := make([]models.Track, 0)
+
+	for rows.Next() {
+		var (
+			track            models.Track
+			attachmentsBytes []byte
+		)
+
+		err := rows.Scan(
+			&track.TrackID,
+			&track.CreatorID,
+			&track.Name,
+			&track.Description,
+			&attachmentsBytes,
+			&track.CreationTime,
+		)
+		if err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+
+		if len(attachmentsBytes) > 0 {
+			if err = json.Unmarshal(attachmentsBytes, &track.Attachments); err != nil {
+				return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
+			}
+		} else {
+			track.Attachments = make([]models.Attachment, 0)
+		}
+
+		tracks = append(tracks, track)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return tracks, nil
 }
 
 func (s *Storage) UpdateTrack(ctx context.Context, track *models.Track) error {
@@ -105,7 +147,7 @@ func (s *Storage) UpdateTrack(ctx context.Context, track *models.Track) error {
 	if track.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(track.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshaling of attachments: %w", err)
+			return models.ErrFailedMarshalAttachments.Wrap(err)
 		}
 	}
 
@@ -119,7 +161,7 @@ func (s *Storage) UpdateTrack(ctx context.Context, track *models.Track) error {
 	)
 
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -128,7 +170,7 @@ func (s *Storage) UpdateTrack(ctx context.Context, track *models.Track) error {
 func (s *Storage) DeleteTrack(ctx context.Context, trackID int64) error {
 	_, err := s.db.ExecContext(ctx, deleteTrackQuery, trackID)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil

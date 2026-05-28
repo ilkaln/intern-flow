@@ -59,7 +59,7 @@ var (
 	}
 
 	ErrUseInviteToken = &AppError{
-		Code: "failed to use invite token",
+		Code:    "failed to use invite token",
 		Message: "Ошибка валидации токена",
 	}
 
@@ -192,6 +192,54 @@ var (
 	}
 )
 
+// EDU
+var (
+	ErrAddTask = &AppError{
+		Code:    "failed to add task",
+		Message: "Ошибка сохранения задачи",
+	}
+	ErrAddTrack = &AppError{
+		Code:    "failed to add track",
+		Message: "Ошибка сохранения трека",
+	}
+	ErrAddCourse = &AppError{
+		Code:    "failed to add course",
+		Message: "Ошибка сохранения курса",
+	}
+)
+
+var (
+	ErrGetTaskByID = &AppError{
+		Code: "failed to get task by ID",
+	}
+
+	ErrGetTrackByID = &AppError{
+		Code: "failed to get track by ID",
+	}
+
+	ErrGetCoursekByID = &AppError{
+		Code: "failed to get course by ID",
+	}
+)
+
+var (
+	ErrAddTaskToTrack = &AppError{
+		Code: "failed to add task to track",
+	}
+
+	ErrAddTasksToTrack = &AppError{
+		Code: "failed to add tasks to track",
+	}
+
+	ErrAddTrackToCourse = &AppError{
+		Code: "failed to add track to course",
+	}
+
+	ErrAddTracksToCourse = &AppError{
+		Code: "failed to add tracks to course",
+	}
+)
+
 // EDU-USERS
 
 var (
@@ -222,7 +270,11 @@ var (
 	}
 
 	ErrCheckAdmin = &AppError{
-		Code: "failed to check user admin",
+		Code: "failed to check user admin role",
+	}
+
+	ErrCheckRole = &AppError{
+		Code: "failed to check user role",
 	}
 )
 

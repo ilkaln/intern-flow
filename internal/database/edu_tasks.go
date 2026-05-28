@@ -3,10 +3,7 @@ package database
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"intern-flow/internal/crypto"
 	"intern-flow/internal/models"
-	"time"
 )
 
 const (
@@ -42,28 +39,20 @@ const (
 
 func (s *Storage) AddTask(ctx context.Context, task *models.Task) error {
 	var err error
-
-	task.TaskID, err = crypto.GenerateUniqueID()
-	if err != nil {
-		return fmt.Errorf("Failed generation ID: %w", err)
-	}
-
-	task.CreationTime = time.Now()
-
 	var answerDataJSON []byte
 	attachmentsJSON := []byte("[]")
 
 	if task.AnswerData != nil {
 		answerDataJSON, err = json.Marshal(task.AnswerData)
 		if err != nil {
-			return fmt.Errorf("Failed marshal of answer data: %w", err)
+			return models.ErrFailedMarshalAnswerData.Wrap(err)
 		}
 	}
 
 	if task.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(task.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshal of attachments: %w", err)
+			return models.ErrFailedMarshalAttachments.Wrap(err)
 		}
 	}
 
@@ -82,7 +71,7 @@ func (s *Storage) AddTask(ctx context.Context, task *models.Task) error {
 	)
 
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -109,19 +98,19 @@ func (s *Storage) GetTaskByID(ctx context.Context, taskID int64) (*models.Task, 
 		&task.CreationTime,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrScanObject.Wrap(err)
 	}
 
 	if len(answerDataBytes) > 0 {
 		task.AnswerData = &models.QuizOptions{}
 		if err = json.Unmarshal(answerDataBytes, task.AnswerData); err != nil {
-			return nil, fmt.Errorf("Failed unmarshaling of answer data: %w", err)
+			return nil, models.ErrFailedUnmarshalAnswerData.Wrap(err)
 		}
 	}
 
 	if len(attachmentsBytes) > 0 {
 		if err = json.Unmarshal(attachmentsBytes, &task.Attachments); err != nil {
-			return nil, fmt.Errorf("Failed unmarshaling of attachments: %w", err)
+			return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
 		}
 	} else {
 		task.Attachments = make([]models.Attachment, 0)
@@ -134,7 +123,7 @@ func (s *Storage) GetTasksByTrackID(ctx context.Context, trackID int64) ([]model
 
 	rows, err := s.db.QueryContext(ctx, getTasksByTrackIDQuery, trackID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed request to database: %w", err)
+		return nil, models.ErrDatabaseRequest.Wrap(err)
 	}
 	defer rows.Close()
 
@@ -161,19 +150,19 @@ func (s *Storage) GetTasksByTrackID(ctx context.Context, trackID int64) ([]model
 			&task.CreationTime,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("Failed scaning task: %w", err)
+			return nil, models.ErrScanObject.Wrap(err)
 		}
 
 		if len(answerDataBytes) > 0 {
 			task.AnswerData = &models.QuizOptions{}
 			if err = json.Unmarshal(answerDataBytes, task.AnswerData); err != nil {
-				return nil, fmt.Errorf("Failed unmarshaling of answer data: %w", err)
+				return nil, models.ErrFailedUnmarshalAnswerData.Wrap(err)
 			}
 		}
 
 		if len(attachmentsBytes) > 0 {
 			if err = json.Unmarshal(attachmentsBytes, &task.Attachments); err != nil {
-				return nil, fmt.Errorf("Failed unmarshal of attachments for task %d: %w", task.TaskID, err)
+				return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
 			}
 		} else {
 			task.Attachments = make([]models.Attachment, 0)
@@ -183,7 +172,7 @@ func (s *Storage) GetTasksByTrackID(ctx context.Context, trackID int64) ([]model
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Rows iteration error: %w", err)
+		return nil, models.ErrRowsIteration.Wrap(err)
 	}
 
 	return tasks, nil
@@ -201,7 +190,7 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 	if task.AnswerData != nil {
 		bytes, err := json.Marshal(task.AnswerData)
 		if err != nil {
-			return fmt.Errorf("Failed marshaling of answer data: %w", err)
+			return models.ErrFailedMarshalAnswerData.Wrap(err)
 		}
 		answerDataJSON = bytes
 	}
@@ -209,7 +198,7 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 	if task.Attachments != nil {
 		attachmentsJSON, err = json.Marshal(task.Attachments)
 		if err != nil {
-			return fmt.Errorf("Failed marshaling of attachments: %w", err)
+			return models.ErrFailedMarshalAttachments.Wrap(err)
 		}
 	}
 
@@ -228,7 +217,7 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 	)
 
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil
@@ -237,7 +226,7 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 func (s *Storage) DeleteTask(ctx context.Context, taskID int64) error {
 	_, err := s.db.ExecContext(ctx, deleteTaskQuery, taskID)
 	if err != nil {
-		return fmt.Errorf("Failed request to database: %w", err)
+		return models.ErrDatabaseRequest.Wrap(err)
 	}
 
 	return nil

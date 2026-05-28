@@ -1,5 +1,94 @@
 package models
 
+// EDU MODELS
+
+type CreateTaskReq struct {
+	SessionToken    string       `json:"session_token"`
+	TaskName        string       `json:"task_name"`
+	TaskDescription string       `json:"task_description"`
+	Type            TaskType     `json:"type"`
+	Title           string       `json:"title"`
+	Content         string       `json:"content"`
+	Condition       string       `json:"condition"`
+	AnswerData      *QuizOptions `json:"answer_data"`
+	Attachments     []int64      `json:"attachments_file_IDs"`
+}
+
+type CreateTaskResp struct {
+	TaskID int64 `json:"task_id"`
+}
+
+type UpdateTaskReq struct {
+	SessionToken       string       `json:"session_token"`
+	TaskID             int64        `json:"task_id"`
+	NewTaskName        string       `json:"new_task_name"`
+	NewTaskDescription string       `json:"new_task_description"`
+	NewType            TaskType     `json:"new_type"`
+	NewTitle           string       `json:"new_title"`
+	NewContent         string       `json:"new_content"`
+	NewCondition       string       `json:"new_condition"`
+	NewAnswerData      *QuizOptions `json:"new_answer_data"`
+	NewAttachments     []int64      `json:"new_attaching_files_IDs"`
+}
+
+type UpdateTaskResp struct {
+	TaskID int64 `json:"task_id"`
+}
+
+type CreateTrackReq struct {
+	SessionToken         string  `json:"session_token"`
+	Name                 string  `json:"name"`
+	Description          string  `json:"description"`
+	Attachments          []int64 `json:"attachments"`
+	AttachedOrderedTasks []int64 `json:"attached_ordered_tasks"`
+}
+
+type CreateTrackResp struct {
+	TrackID int64  `json:"track_id"`
+	Warning string `json:"warning,omitempty"`
+}
+
+type UpdateTrackReq struct {
+	SessionToken            string  `json:"session_token"`
+	TrackID                 int64   `json:"track_id"`
+	NewName                 string  `json:"new_name"`
+	NewDescription          string  `json:"new_description"`
+	NewAttachments          []int64 `json:"new_attachments"`
+	NewAttachedOrderedTasks []int64 `json:"new_attached_ordered_tasks"`
+}
+
+type UpdateTrackResp struct {
+	TrackID int64  `json:"track_id"`
+	Warning string `json:"warning,omitempty"`
+}
+
+type CreateCourseReq struct {
+	SessionToken          string  `json:"session_token"`
+	Name                  string  `json:"name"`
+	Description           string  `json:"description"`
+	Attachments           []int64 `json:"attachments"`
+	AttachedOrderedTracks []int64 `json:"attached_ordered_tracks"`
+}
+
+type CreateCourseResp struct {
+	CourseID int64  `json:"course_id"`
+	Warning  string `json:"warning,omitempty"`
+}
+
+type UpdateCourseReq struct {
+	SessionToken             string  `json:"session_token"`
+	CourseID                 int64   `json:"course_id"`
+	NewName                  string  `json:"new_name"`
+	NewDescription           string  `json:"new_description"`
+	NewAttachments           []int64 `json:"new_attachments"`
+	NewAttachedOrderedTracks []int64 `json:"new_attached_ordered_tracks"`
+}
+
+type UpdateCourseResp struct {
+	CourseID int64  `json:"course_id"`
+	Warning  string `json:"warning,omitempty"`
+}
+
 // INTERN COURSES
 
 type InternCourseProgress struct {
@@ -157,40 +246,3 @@ type GetCourseSpectatorsResp struct {
 	CourseID   int64  `json:"course_id"`
 	Spectators []User `json:"spectstors"`
 }
-
-// USER PROFILE
-
-type GetUserProfileReq struct {
-	SessionToken  string `json:"session_token"`
-	RequestUserID int64  `json:"request_user_ID"`
-}
-
-type GetUserProfileResp struct {
-	RequestUserID int64  `json:"request_user_ID"`
-	Name          string `json:"name"`
-	Surname       string `json:"surname"`
-	Username      string `json:"username"`
-	Email         string `json:"email"`
-}
-
-type UpdateUserProfileReq struct {
-	SessionToken string `json:"session_token"`
-	NewName      string `json:"new_name"`
-	NewSurname   string `json:"new_surname"`
-	NewUsername  string `json:"new_username"`
-	NewEmail     string `json:"new_email"`
-}
-
-type UpdateUserPasswordReq struct {
-	SessionToken string `json:"session_token"`
-	Password     string `json:"password"`
-	NewPassword  string `json:"new_password"`
-}
-
-type UpdateUserResp struct {
-	Message string `json:"message"`
-}
-
-var (
-	MessageSucessUpdateUserData string = "Данные пользователя успешно обновлены!"
-)

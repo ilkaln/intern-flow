@@ -4,7 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"intern-flow/internal/models"
+
+	"github.com/lib/pq"
 )
 
 const (
@@ -18,6 +21,12 @@ const (
 		SELECT file_id, creator_id, name, description, size_bytes, storage_path, uploaded_at
 		FROM files 
 		WHERE file_id = $1;
+	`
+
+	getFileNamesByIDsQuery string = `
+		SELECT file_id, name 
+		FROM files 
+		WHERE file_id = ANY($1);
 	`
 )
 
@@ -50,4 +59,30 @@ func (s *Storage) GetFileMetadata(ctx context.Context, fileID int64) (*models.Fi
 	}
 
 	return &fileMetadata, nil
+}
+
+func (s *Storage) GetFileNamesByIDs(ctx context.Context, fileIDs []int64) ([]models.Attachment, error) {
+	if len(fileIDs) == 0 {
+		return []models.Attachment{}, nil
+	}
+
+	rows, err := s.db.QueryContext(ctx, getFileNamesByIDsQuery, pq.Array(fileIDs))
+	if err != nil {
+		return nil, models.ErrBadRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	var attachments []models.Attachment
+	for rows.Next() {
+		var att models.Attachment
+		var id int64
+		if err := rows.Scan(&id, &att.FileName); err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+
+		att.FileID = fmt.Sprintf("%d", id)
+		attachments = append(attachments, att)
+	}
+
+	return attachments, nil
 }

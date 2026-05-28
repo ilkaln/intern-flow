@@ -12,6 +12,12 @@ const (
 		VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM tasks_track WHERE track_id = $1), -1) + 1);
 	`
 
+	addTasksToTrackQuery string = `
+		INSERT INTO track_tasks (track_id, task_id, position)
+		SELECT $1, unnest($2::bigint[]), unnest($3::int[])
+		ON CONFLICT (track_id, task_id) DO NOTHING;
+	`
+
 	removeTaskFromTrackByIDQuery string = `
 		DELETE FROM tasks_track 
 		WHERE track_id = $1 AND task_id = $2;
@@ -20,6 +26,11 @@ const (
 	removeTaskFromTrackByPositionQuery string = `
 		DELETE FROM tasks_track 
 		WHERE track_id = $1 AND position = $2;
+	`
+
+	removeTasksFromTrackQuery string = `
+		DELETE FROM track_tasks 
+		WHERE track_id = $1;
 	`
 
 	reorderTasksTrackQuery string = `
@@ -44,6 +55,12 @@ const (
 		VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM tracks_course WHERE course_id = $1), -1) + 1);
 	`
 
+	addTracksToCourseQuery string = `
+		INSERT INTO course_tracks (course_id, track_id, position)
+		SELECT $1, unnest($2::bigint[]), unnest($3::int[])
+		ON CONFLICT (course_id, track_id) DO NOTHING;
+	`
+
 	removeTrackFromCourseByIDQuery string = `
 		DELETE FROM tracks_course 
 		WHERE course_id = $1 AND track_id = $2;
@@ -52,6 +69,11 @@ const (
 	removeTrackFromCourseByPositionQuery string = `
 		DELETE FROM tracks_course 
 		WHERE course_id = $1 AND position = $2;
+	`
+
+	removeTracksFromCoursekQuery string = `
+		DELETE FROM course_tracks 
+		WHERE course_id = $1;
 	`
 
 	reorderTracksCourseQuery string = `
@@ -77,6 +99,23 @@ func (s *Storage) AddTaskToTrack(ctx context.Context, trackID, taskID int64) err
 	if err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
+	return nil
+}
+
+func (s *Storage) AddTasksToTrack(ctx context.Context, trackID int64, taskIDs []int64) error {
+
+	if len(taskIDs) < 1 {
+		return nil
+	}
+	positions := make([]int, len(taskIDs))
+	for i := range taskIDs {
+		positions[i] = i + 1
+	}
+
+	if _, err := s.db.ExecContext(ctx, addTasksToTrackQuery, trackID, taskIDs, positions); err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+
 	return nil
 }
 
@@ -137,6 +176,37 @@ func (s *Storage) RemoveTaskFromTrackByPosition(ctx context.Context, trackID int
 	return nil
 }
 
+func (s *Storage) UpdateTrackTasks(ctx context.Context, trackID int64, taskIDs []int64) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return models.ErrStartTransaction.Wrap(err)
+	}
+	defer tx.Rollback()
+
+	_, err = tx.ExecContext(ctx, removeTasksFromTrackQuery, trackID)
+	if err != nil {
+		return models.ErrDatabaseRequest.WrapWithComment(err, "remove")
+	}
+
+	if len(taskIDs) < 1 {
+		return nil
+	}
+	positions := make([]int, len(taskIDs))
+	for i := range taskIDs {
+		positions[i] = i + 1
+	}
+
+	if _, err := tx.ExecContext(ctx, addTasksToTrackQuery, trackID, taskIDs, positions); err != nil {
+		return models.ErrDatabaseRequest.WrapWithComment(err, "add")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
+	return nil
+}
+
 func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 int) error {
 	if pos1 == pos2 {
 		return nil
@@ -152,6 +222,23 @@ func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 
 
 func (s *Storage) AddTrackToCourse(ctx context.Context, courseID, trackID int64) error {
 	_, err := s.db.ExecContext(ctx, addTrackToCourseQuery, courseID, trackID)
+	if err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+	return nil
+}
+
+func (s *Storage) AddTracksToCourse(ctx context.Context, courseID int64, trackIDs []int64) error {
+	if len(trackIDs) == 0 {
+		return nil
+	}
+
+	positions := make([]int, len(trackIDs))
+	for i := range trackIDs {
+		positions[i] = i + 1
+	}
+
+	_, err := s.db.ExecContext(ctx, addTracksToCourseQuery, courseID, trackIDs, positions)
 	if err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
@@ -206,6 +293,37 @@ func (s *Storage) RemoveTrackFromCourseByPosition(ctx context.Context, courseID 
 	_, err = tx.ExecContext(ctx, reorderTracksCourseQuery, courseID, position)
 	if err != nil {
 		return models.ErrDatabaseRequest.WrapWithComment(err, "reorder")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
+	return nil
+}
+
+func (s *Storage) UpdateCourseTracks(ctx context.Context, trackID int64, taskIDs []int64) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return models.ErrStartTransaction.Wrap(err)
+	}
+	defer tx.Rollback()
+
+	_, err = tx.ExecContext(ctx, removeTracksFromCoursekQuery, trackID)
+	if err != nil {
+		return models.ErrDatabaseRequest.WrapWithComment(err, "remove")
+	}
+
+	if len(taskIDs) < 1 {
+		return nil
+	}
+	positions := make([]int, len(taskIDs))
+	for i := range taskIDs {
+		positions[i] = i + 1
+	}
+
+	if _, err := tx.ExecContext(ctx, addTracksToCourseQuery, trackID, taskIDs, positions); err != nil {
+		return models.ErrDatabaseRequest.WrapWithComment(err, "add")
 	}
 
 	if err := tx.Commit(); err != nil {

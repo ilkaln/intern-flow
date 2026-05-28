@@ -66,3 +66,18 @@ func (e *Engine) GetFileMetadata(ctx context.Context, token string, fileID int64
 
 	return fileMetadata, nil
 }
+
+func (e *Engine) GetFileNamesByIDs(ctx context.Context, token string, fileIDs []int64) ([]models.Attachment, error) {
+
+	_, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	attachments, err := e.store.GetFileNamesByIDs(ctx, fileIDs)
+	if err != nil {
+		return nil, models.ErrGetFileData.Wrap(err)
+	}
+
+	return attachments, nil
+}
