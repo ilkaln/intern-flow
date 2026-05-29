@@ -7,6 +7,8 @@ import (
 	"net/http"
 )
 
+// TASK
+
 func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
@@ -99,6 +101,8 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(models.UpdateTaskResp{TaskID: taskID})
 }
+
+// TRACK
 
 func (s *Server) CreateTrackHandler(w http.ResponseWriter, r *http.Request) {
 
@@ -200,6 +204,8 @@ func (s *Server) UpdateTrackHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(models.UpdateTrackResp{TrackID: trackID})
 }
 
+// COURSE
+
 func (s *Server) CreateCourseHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
@@ -280,9 +286,8 @@ func (s *Server) UpdateCourseHandler(w http.ResponseWriter, r *http.Request) {
 		Attachments: attachments,
 	}
 
-
 	courseID, err := s.engine.UpdateCourse(r.Context(), updateCourseReq.SessionToken, &course, updateCourseReq.NewAttachedOrderedTracks)
-	
+
 	if err != nil {
 		if errors.Is(err, models.ErrAddTracksToCourse) {
 			w.WriteHeader(http.StatusMultiStatus)
@@ -299,4 +304,132 @@ func (s *Server) UpdateCourseHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(models.UpdateCourseResp{CourseID: courseID})
+}
+
+// ATTACH
+
+func (s *Server) AddTaskToTrackHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var addTaskToTrackReq models.AddTaskToTrackReq
+	if err := json.NewDecoder(r.Body).Decode(&addTaskToTrackReq); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.AddTaskToTrack(r.Context(), addTaskToTrackReq.SessionToken, addTaskToTrackReq.TrackID, addTaskToTrackReq.TaskID, addTaskToTrackReq.Position)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrTaskAttach.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.AddTaskToTrackResp{Message: "Задача успешно добавлена к треку"})
+}
+
+func (s *Server) AddTrackToCourseHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var addTrackToCourseReq models.AddTrackToCourseReq
+	if err := json.NewDecoder(r.Body).Decode(&addTrackToCourseReq); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.AddTrackToCourse(r.Context(), addTrackToCourseReq.SessionToken, addTrackToCourseReq.CourseID, addTrackToCourseReq.TrackID, addTrackToCourseReq.Position)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrTrackAttach.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.AddTrackToCourseResp{Message: "Трек успешно добавлен к курсу"})
+}
+
+// REMOVE
+
+func (s *Server) RemoveTaskFromTrackByIDHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.RemoveTaskFromTrackByIDReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.RemoveTaskFromTrackByID(r.Context(), req.SessionToken, req.TrackID, req.TaskID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrTaskDetach.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.RemoveResponse{Message: "Задача успешно откреплена от трека по ID"})
+}
+
+func (s *Server) RemoveTaskFromTrackByPositionHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.RemoveTaskFromTrackByPositionReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.RemoveTaskFromTrackByPosition(r.Context(), req.SessionToken, req.TrackID, req.Position); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrTaskDetach.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.RemoveResponse{Message: "Задача успешно откреплена от трека по позиции"})
+}
+
+func (s *Server) RemoveTrackFromCourseByIDHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.RemoveTrackFromCourseByIDReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.RemoveTrackFromCourseByID(r.Context(), req.SessionToken, req.CourseID, req.TrackID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrTrackDetach.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.RemoveResponse{Message: "Трек успешно откреплен от курса по ID"})
+}
+
+func (s *Server) RemoveTrackFromCourseByPositionHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.RemoveTrackFromCourseByPositionReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.RemoveTrackFromCourseByPosition(r.Context(), req.SessionToken, req.CourseID, req.Position); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrTrackDetach.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.RemoveResponse{Message: "Трек успешно откреплен от курса по позиции"})
 }

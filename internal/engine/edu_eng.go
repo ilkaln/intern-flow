@@ -7,6 +7,8 @@ import (
 	"time"
 )
 
+// TASK
+
 func (e *Engine) CreateTask(ctx context.Context, token string, task *models.Task) (int64, error) {
 
 	userID, err := e.ValidateSession(token)
@@ -63,6 +65,8 @@ func (e *Engine) UpdateTask(ctx context.Context, token string, task *models.Task
 
 	return task.TaskID, nil
 }
+
+// TRACK
 
 func (e *Engine) CreateTrack(ctx context.Context, token string, track *models.Track, taskIDs []int64) (int64, error) {
 
@@ -129,6 +133,8 @@ func (e *Engine) UpdateTrack(ctx context.Context, token string, track *models.Tr
 	return track.TrackID, nil
 }
 
+// COURSE
+
 func (e *Engine) CreateCourse(ctx context.Context, token string, course *models.Course, trackIDs []int64) (int64, error) {
 
 	userID, err := e.ValidateSession(token)
@@ -176,7 +182,7 @@ func (e *Engine) UpdateCourse(ctx context.Context, token string, course *models.
 
 	oldCourse, err := e.store.GetCourseByID(ctx, course.CourseID)
 	if err != nil {
-		return 0, models.ErrGetTrackByID.Wrap(err)
+		return 0, models.ErrGetCourseByID.Wrap(err)
 	}
 
 	if oldCourse.CreatorID != userID {
@@ -192,6 +198,178 @@ func (e *Engine) UpdateCourse(ctx context.Context, token string, course *models.
 	}
 
 	return course.CourseID, nil
+}
+
+// ATTACH
+
+func (e *Engine) AddTaskToTrack(ctx context.Context, token string, trackID, taskID int64, position int) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
+		return models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		return models.ErrAccessDenied
+	}
+
+	track, err := e.store.GetTrackByID(ctx, trackID)
+	if err != nil {
+		return models.ErrGetTrackByID.Wrap(err)
+	}
+
+	if track.CreatorID != userID {
+		return models.ErrAccessDenied
+	}
+
+	if err := e.store.AddTaskToTrackByPosition(ctx, trackID, taskID, position); err != nil {
+		return models.ErrAddTaskToTrack.Wrap(err)
+	}
+
+	return nil
+}
+
+func (e *Engine) AddTrackToCourse(ctx context.Context, token string, courseID, trackID int64, position int) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
+		return models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return models.ErrAccessDenied
+		}
+		if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
+			return models.ErrGetCourseCreator.Wrap(err)
+		} else if courseCreator.UserID != userID {
+			return models.ErrAccessDenied
+		}
+	}
+
+	if err := e.store.AddTrackToCourseByPosition(ctx, courseID, trackID, position); err != nil {
+		return models.ErrAddTrackToCourse.Wrap(err)
+	}
+
+	return nil
+}
+
+// REMOVE
+
+func (e *Engine) RemoveTaskFromTrackByID(ctx context.Context, token string, trackID, taskID int64) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
+		return models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		return models.ErrAccessDenied
+	}
+
+	track, err := e.store.GetTrackByID(ctx, trackID)
+	if err != nil {
+		return models.ErrGetTrackByID.Wrap(err)
+	}
+
+	if track.CreatorID != userID {
+		return models.ErrAccessDenied
+	}
+
+	if err := e.store.RemoveTaskFromTrackByID(ctx, trackID, taskID); err != nil {
+		return models.ErrrRemoveTaskFormTrack.Wrap(err)
+	}
+	return nil
+}
+
+func (e *Engine) RemoveTaskFromTrackByPosition(ctx context.Context, token string, trackID int64, position int) error {
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
+		return models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		return models.ErrAccessDenied
+	}
+
+	track, err := e.store.GetTrackByID(ctx, trackID)
+	if err != nil {
+		return models.ErrGetTrackByID.Wrap(err)
+	}
+
+	if track.CreatorID != userID {
+		return models.ErrAccessDenied
+	}
+
+	if err := e.store.RemoveTaskFromTrackByPosition(ctx, trackID, position); err != nil {
+		return models.ErrrRemoveTaskFormTrack.Wrap(err)
+	}
+	return nil
+}
+
+func (e *Engine) RemoveTrackFromCourseByID(ctx context.Context, token string, courseID, trackID int64) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
+		return models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return models.ErrAccessDenied
+		}
+		if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
+			return models.ErrGetCourseCreator.Wrap(err)
+		} else if courseCreator.UserID != userID {
+			return models.ErrAccessDenied
+		}
+	}
+
+	if err := e.store.RemoveTrackFromCourseByID(ctx, courseID, trackID); err != nil {
+		return models.ErrRemoveTrackFromCourse.Wrap(err)
+	}
+	return nil
+}
+
+func (e *Engine) RemoveTrackFromCourseByPosition(ctx context.Context, token string, courseID int64, position int) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
+		return models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return models.ErrAccessDenied
+		}
+		if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
+			return models.ErrGetCourseCreator.Wrap(err)
+		} else if courseCreator.UserID != userID {
+			return models.ErrAccessDenied
+		}
+	}
+
+	if err := e.store.RemoveTrackFromCourseByPosition(ctx, courseID, position); err != nil {
+		return models.ErrRemoveTrackFromCourse.Wrap(err)
+	}
+	return nil
 }
 
 // func (e *Engine) GetUserCoursesByRole(ctx context.Context, token string, role models.RoleType) ([]models.Course, error) {

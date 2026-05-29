@@ -285,7 +285,7 @@ func (s *Storage) SetMentorToUserCourse(ctx context.Context, userID, mentorID, c
 }
 
 func (s *Storage) RemoveMentorFromUserCourse(ctx context.Context, userID, mentorID, courseID int64) error {
-	if _, err := s.db.ExecContext(ctx, setMentorToUserCourseQuery, courseID, mentorID, userID); err != nil {
+	if _, err := s.db.ExecContext(ctx, removeMentorFromUserCourseQuery, courseID, mentorID, userID); err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil

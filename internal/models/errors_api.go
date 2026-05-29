@@ -73,6 +73,28 @@ var (
 	}
 )
 
+var (
+	ErrTaskAttach = &AppError{
+		Code:    "task_attach_error",
+		Message: "Ошибка прикрепления задачи",
+	}
+	ErrTrackAttach = &AppError{
+		Code:    "track_attach_error",
+		Message: "Ошибка прикрепления трека",
+	}
+)
+
+var (
+	ErrTaskDetach = &AppError{
+		Code:    "task_detach_error",
+		Message: "Ошибка открепления задачи",
+	}
+	ErrTrackDetach = &AppError{
+		Code:    "track_detach_error",
+		Message: "Ошибка открепления трека",
+	}
+)
+
 // Getting EDU
 
 var (

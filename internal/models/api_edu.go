@@ -89,6 +89,56 @@ type UpdateCourseResp struct {
 	Warning  string `json:"warning,omitempty"`
 }
 
+type AddTaskToTrackReq struct {
+	SessionToken string `json:"session_token"`
+	TaskID       int64  `json:"task_id"`
+	TrackID      int64  `json:"track_id"`
+	Position     int    `json:"position"`
+}
+
+type AddTaskToTrackResp struct {
+	Message string `json:"message"`
+}
+
+type AddTrackToCourseReq struct {
+	SessionToken string `json:"session_token"`
+	TrackID      int64  `json:"track_id"`
+	CourseID     int64  `json:"course_id"`
+	Position     int    `json:"position"`
+}
+
+type AddTrackToCourseResp struct {
+	Message string `json:"message"`
+}
+
+type RemoveTaskFromTrackByIDReq struct {
+	SessionToken string `json:"session_token"`
+	TrackID      int64  `json:"track_id"`
+	TaskID       int64  `json:"task_id"`
+}
+
+type RemoveTaskFromTrackByPositionReq struct {
+	SessionToken string `json:"session_token"`
+	TrackID      int64  `json:"track_id"`
+	Position     int    `json:"position"`
+}
+
+type RemoveTrackFromCourseByIDReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+	TrackID      int64  `json:"track_id"`
+}
+
+type RemoveTrackFromCourseByPositionReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+	Position     int    `json:"position"`
+}
+
+type RemoveResponse struct {
+	Message string `json:"message"`
+}
+
 // INTERN COURSES
 
 type InternCourseProgress struct {

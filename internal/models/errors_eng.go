@@ -217,26 +217,42 @@ var (
 		Code: "failed to get track by ID",
 	}
 
-	ErrGetCoursekByID = &AppError{
+	ErrGetCourseByID = &AppError{
 		Code: "failed to get course by ID",
 	}
 )
 
 var (
 	ErrAddTaskToTrack = &AppError{
-		Code: "failed to add task to track",
+		Code:    "failed to add task to track",
+		Message: "Ошибка прикрепления задачи",
 	}
 
 	ErrAddTasksToTrack = &AppError{
-		Code: "failed to add tasks to track",
+		Code:    "failed to add tasks to track",
+		Message: "Ошибка прикрепления задач",
 	}
 
 	ErrAddTrackToCourse = &AppError{
-		Code: "failed to add track to course",
+		Code:    "failed to add track to course",
+		Message: "Ошибка прикрепления трека",
 	}
 
 	ErrAddTracksToCourse = &AppError{
-		Code: "failed to add tracks to course",
+		Code:    "failed to add tracks to course",
+		Message: "Ошибка прикрепления треков",
+	}
+)
+
+var (
+	ErrrRemoveTaskFormTrack = &AppError{
+		Code:    "failed to remove task from track",
+		Message: "Ошибка открепления задачи",
+	}
+
+	ErrRemoveTrackFromCourse = &AppError{
+		Code:    "failed to remove track from course",
+		Message: "Ошибка открепления трека",
 	}
 )
 

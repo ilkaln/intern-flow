@@ -34,3 +34,40 @@ var (
 		Message: "Пользователь успешно зарегистрирован!",
 	}
 )
+
+// USER PROFILE
+
+type GetUserProfileReq struct {
+	SessionToken  string `json:"session_token"`
+	RequestUserID int64  `json:"request_user_ID"`
+}
+
+type GetUserProfileResp struct {
+	RequestUserID int64  `json:"request_user_ID"`
+	Name          string `json:"name"`
+	Surname       string `json:"surname"`
+	Username      string `json:"username"`
+	Email         string `json:"email"`
+}
+
+type UpdateUserProfileReq struct {
+	SessionToken string `json:"session_token"`
+	NewName      string `json:"new_name"`
+	NewSurname   string `json:"new_surname"`
+	NewUsername  string `json:"new_username"`
+	NewEmail     string `json:"new_email"`
+}
+
+type UpdateUserPasswordReq struct {
+	SessionToken string `json:"session_token"`
+	Password     string `json:"password"`
+	NewPassword  string `json:"new_password"`
+}
+
+type UpdateUserResp struct {
+	Message string `json:"message"`
+}
+
+var (
+	MessageSucessUpdateUserData string = "Данные пользователя успешно обновлены!"
+)

@@ -21,6 +21,10 @@ var (
 	ErrGetFileMetadata = &AppError{
 		Code: "failed_getting_file",
 	}
+
+	ErrGetFileNamesByIDs = &AppError{
+		Code: "failed to get file names by IDs",
+	}
 )
 
 var (

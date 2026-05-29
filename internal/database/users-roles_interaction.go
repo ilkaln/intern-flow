@@ -24,11 +24,12 @@ const (
 		);
 	`
 
-	updateUserRoleQuery string = `
-		INSERT INTO course_users_role (course_id, user_id, user_role)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (course_id, user_id) 
-		DO UPDATE SET user_role = EXCLUDED.user_role;
+	isRoleQuery string = `
+		SELECT EXISTS(
+			SELECT 1 
+			FROM course_users 
+			WHERE user_id = $1 AND user_role = $2
+		);
 	`
 )
 
@@ -50,6 +51,16 @@ func (s *Storage) IsAdmin(ctx context.Context, userID int64) (bool, error) {
 	var exists bool
 
 	if err := s.db.QueryRowContext(ctx, isAdminQuery, userID).Scan(&exists); err != nil {
+		return false, models.ErrScanObject.Wrap(err)
+	}
+
+	return exists, nil
+}
+
+func (s *Storage) IsRole(ctx context.Context, userID int64, role models.RoleType) (bool, error) {
+	var exists bool
+
+	if err := s.db.QueryRowContext(ctx, isRoleQuery, userID, role).Scan(&exists); err != nil {
 		return false, models.ErrScanObject.Wrap(err)
 	}
 

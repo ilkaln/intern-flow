@@ -3,13 +3,32 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"intern-flow/internal/models"
 )
 
 const (
-	addTaskToTrackQuery string = `
-		INSERT INTO tasks_track (track_id, task_id, position)
-		VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM tasks_track WHERE track_id = $1), -1) + 1);
+	// addTaskToTrackQuery string = `
+	// 	INSERT INTO tasks_track (track_id, task_id, position)
+	// 	VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM tasks_track WHERE track_id = $1), -1) + 1);
+	// `
+
+	maxTaskPositionQuery string = `
+		SELECT COALESCE(MAX(position), 0) 
+		FROM track_tasks 
+		WHERE track_id = $1;
+	`
+
+	shiftTasksByPositionQuery string = `
+		UPDATE track_tasks 
+		SET position = position + 1 
+		WHERE track_id = $1 AND position >= $2;
+	`
+
+	insertTaskByPositionQuery string = `
+		INSERT INTO track_tasks (track_id, task_id, position) 
+		VALUES ($1, $2, $3)
+		ON CONFLICT (track_id, task_id) DO UPDATE SET position = EXCLUDED.position;
 	`
 
 	addTasksToTrackQuery string = `
@@ -50,9 +69,27 @@ const (
 
 	// COURSE <=> TRACK
 
-	addTrackToCourseQuery string = `
-		INSERT INTO tracks_course (course_id, track_id, position)
-		VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM tracks_course WHERE course_id = $1), -1) + 1);
+	// addTrackToCourseQuery string = `
+	// 	INSERT INTO tracks_course (course_id, track_id, position)
+	// 	VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM tracks_course WHERE course_id = $1), -1) + 1);
+	// `
+
+	maxTrackPositionQuery string = `
+		SELECT COALESCE(MAX(position), 0) 
+		FROM course_tracks 
+		WHERE course_id = $1;
+	`
+
+	shiftTracksByPositionQuery string = `
+		UPDATE course_tracks 
+		SET position = position + 1 
+		WHERE course_id = $1 AND position >= $2;
+	`
+
+	insertTrackByPositionQuery string = `
+		INSERT INTO course_tracks (course_id, track_id, position) 
+		VALUES ($1, $2, $3)
+		ON CONFLICT (course_id, track_id) DO UPDATE SET position = EXCLUDED.position;
 	`
 
 	addTracksToCourseQuery string = `
@@ -94,11 +131,44 @@ const (
 
 // TRACK <=> TASK
 
-func (s *Storage) AddTaskToTrack(ctx context.Context, trackID, taskID int64) error {
-	_, err := s.db.ExecContext(ctx, addTaskToTrackQuery, trackID, taskID)
+// func (s *Storage) AddTaskToTrack(ctx context.Context, trackID, taskID int64) error {
+// 	_, err := s.db.ExecContext(ctx, addTaskToTrackQuery, trackID, taskID)
+// 	if err != nil {
+// 		return models.ErrDatabaseRequest.Wrap(err)
+// 	}
+// 	return nil
+// }
+
+func (s *Storage) AddTaskToTrackByPosition(ctx context.Context, trackID, taskID int64, position int) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
+		return models.ErrStartTransaction.Wrap(err)
 	}
+
+	var maxPosition int
+
+	if err := tx.QueryRowContext(ctx, maxTaskPositionQuery, trackID).Scan(&maxPosition); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return models.ErrScanObject.WrapWithComment(err, "max position")
+	}
+
+	if maxPosition == 0 || position > maxPosition+1 {
+		position = maxPosition + 1
+	}
+
+	if position <= maxPosition {
+		if _, err := tx.ExecContext(ctx, shiftTasksByPositionQuery, trackID, position); err != nil {
+			return models.ErrDatabaseRequest.WrapWithComment(err, "shift tasks")
+		}
+	}
+
+	if _, err := s.db.ExecContext(ctx, insertTaskByPositionQuery, trackID, taskID, position); err != nil {
+		return models.ErrDatabaseRequest.WrapWithComment(err, "insert task")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
 	return nil
 }
 
@@ -220,11 +290,44 @@ func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 
 
 // COURSE <=> TRACK
 
-func (s *Storage) AddTrackToCourse(ctx context.Context, courseID, trackID int64) error {
-	_, err := s.db.ExecContext(ctx, addTrackToCourseQuery, courseID, trackID)
+// func (s *Storage) AddTrackToCourse(ctx context.Context, courseID, trackID int64) error {
+// 	_, err := s.db.ExecContext(ctx, addTrackToCourseQuery, courseID, trackID)
+// 	if err != nil {
+// 		return models.ErrDatabaseRequest.Wrap(err)
+// 	}
+// 	return nil
+// }
+
+func (s *Storage) AddTrackToCourseByPosition(ctx context.Context, courseID, trackID int64, position int) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
+		return models.ErrStartTransaction.Wrap(err)
 	}
+
+	var maxPosition int
+
+	if err := s.db.QueryRowContext(ctx, maxTrackPositionQuery, courseID).Scan(&maxPosition); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return models.ErrScanObject.WrapWithComment(err, "max position")
+	}
+
+	if maxPosition == 0 || position > maxPosition+1 {
+		position = maxPosition + 1
+	}
+
+	if position <= maxPosition {
+		if _, err := s.db.ExecContext(ctx, shiftTracksByPositionQuery, courseID, position); err != nil {
+			return models.ErrDatabaseRequest.WrapWithComment(err, "shift tracks")
+		}
+	}
+
+	if _, err := s.db.ExecContext(ctx, insertTrackByPositionQuery, courseID, trackID, position); err != nil {
+		return models.ErrDatabaseRequest.WrapWithComment(err, "insert track")
+	}
+
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
 	return nil
 }
 
