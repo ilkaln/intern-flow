@@ -308,6 +308,95 @@ type GetCreatedCoursesResp struct {
 	CreatedCourses []CourseProgress `json:"created_courses"`
 }
 
+// ROLES SET / REMOVE
+
+type SetUserCourseRoleReq struct {
+	SessionToken string   `json:"session_token"`
+	CourseID     int64    `json:"course_id"`
+	UserID       int64    `json:"user_id"`
+	TargetRole   RoleType `json:"target_role"`
+}
+
+type RemoveCourseRoleReq struct {
+	SessionToken string   `json:"session_token"`
+	CourseID     int64    `json:"course_id"`
+	UserID       int64    `json:"user_id"`
+	Role         RoleType `json:"role"`
+}
+
+type LeaveCourseRoleReq struct {
+	SessionToken string   `json:"session_token"`
+	CourseID     int64    `json:"course_id"`
+	Role         RoleType `json:"role"`
+}
+
+type ChangeCourseRoleResp struct {
+	Message string `json:"message"`
+}
+
+var (
+	MessageSucessSetRole    string = "Роль на курсе успешно выдана!"
+	MessageSucessRemoveRole string = "Роль на курсе успешно отозвана!"
+)
+
+// ATTACH / DETACH MENTOR INTERNS
+
+type AttachInternsToMentorReq struct {
+	SessionToken string  `json:"session_token"`
+	CourseID     int64   `json:"course_id"`
+	MentorID     int64   `json:"mentor_id"`
+	InternIDs    []int64 `json:"intern_ids"`
+}
+
+type AttachInternsToSelfReq struct {
+	SessionToken string  `json:"session_token"`
+	CourseID     int64   `json:"course_id"`
+	InternIDs    []int64 `json:"intern_ids"`
+}
+
+type AttachAllInternsToMentorReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+	MentorID     int64  `json:"mentor_id"`
+}
+
+type AttachAllInternsToSelfReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+}
+
+type AttachInternsToMentorResp struct {
+	Message string `json:"message"`
+}
+
+type DetachInternsFromMentorReq struct {
+	SessionToken string  `json:"session_token"`
+	CourseID     int64   `json:"course_id"`
+	MentorID     int64   `json:"mentor_id"`
+	InternIDs    []int64 `json:"intern_ids"`
+}
+
+type DetachInternsFromSelfReq struct {
+	SessionToken string  `json:"session_token"`
+	CourseID     int64   `json:"course_id"`
+	InternIDs    []int64 `json:"intern_ids"`
+}
+
+type DetachAllInternsFromMentorReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+	MentorID     int64  `json:"mentor_id"`
+}
+
+type DetachAllInternsFromSelfReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+}
+
+type DetachInternsFromMentorResp struct {
+	Message string `json:"message"`
+}
+
 // EDU MODULES
 
 // COURSE USERS

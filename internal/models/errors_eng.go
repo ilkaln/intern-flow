@@ -341,6 +341,36 @@ var (
 	}
 )
 
+var (
+	ErrDBSetRoleOnCourse = &AppError{
+		Code:    "failed to set role in database",
+		Message: "Ошибка назначения роли на курсе",
+	}
+	ErrDBRemoveRoleFromCourse = &AppError{
+		Code:    "failed to remove role from database",
+		Message: "Ошибка отзыва роли на курсе",
+	}
+)
+
+var (
+	ErrUserIsNotCourseMentor = &AppError{
+		Code:    "user isn't a course mentor",
+		Message: "Ошибка назначения роли на курсе",
+	}
+	ErrNotInternOnCourse = &AppError{
+		Code:    "some users isn't a course interns",
+		Message: "Ошибка назначения роли на курсе",
+	}
+	ErrDBAttachInternsToMentor = &AppError{
+		Code:    "failed to attach interns to mentor in database",
+		Message: "Ошибка назначения роли на курсе",
+	}
+	ErrDBDetachInternsFromMentor = &AppError{
+		Code:    "failed to detach interns from mentor in database",
+		Message: "Ошибка назначения роли на курсе",
+	}
+)
+
 // WITH STATISTIC
 
 var (

@@ -55,6 +55,45 @@ var (
 	}
 )
 
+// ROLES
+
+var (
+	ErrSetRole = &AppError{
+		Code:    "failed to set role",
+		Message: "Ошибка назначения роли на курсе",
+	}
+	ErrLeaveCourseRole = &AppError{
+		Code:    "failed to leave course by role",
+		Message: "Ошибка отзыва роли на курсе",
+	}
+	ErrRemoveRole = &AppError{
+		Code:    "failed to remove role",
+		Message: "Ошибка отзыва роли на курсе",
+	}
+)
+
+// ATTACH / DETACH MENTOR INTERN
+
+var (
+	ErrAttachInternsToMentor = &AppError{
+		Code: "failed to attach interns to mentor",
+	}
+	ErrAttachAllInternssToMentor = &AppError{
+		Code: "failed to attach all interns to mentor",
+	}
+	ErrDetachInternsFromMentor = &AppError{
+		Code: "failed to detach interns from mentor",
+	}
+	ErrDetachAllInternsFromMentor = &AppError{
+		Code: "failed to detach all interns from mentor",
+	}
+)
+
+var (
+	MessageSucessAttachInternsToMentor   string = "Стажеры успешно прикреплены к ментору"
+	MessageSucessDetachInternsFromMentor string = "Стажеры успешно откреплены от ментора"
+)
+
 // EDU
 
 var (

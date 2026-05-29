@@ -130,15 +130,8 @@ func (e *Engine) GetCourseInviteCodes(ctx context.Context, token string, courseI
 		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-		return nil, models.ErrCheckAdmin.Wrap(err)
-	} else if !ok {
-		return nil, models.ErrAccessDenied
-	}
-	if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-		return nil, models.ErrGetCourseCreator.Wrap(err)
-	} else if courseCreator.UserID != userID {
-		return nil, models.ErrAccessDenied
+	if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
+		return nil, err
 	}
 
 	inviteCodes, err := e.store.GetInviteCodesByCourseID(ctx, courseID)
@@ -162,15 +155,8 @@ func (e *Engine) DeleteInviteCode(ctx context.Context, token string, code string
 	}
 
 	if userID != inviteCode.CreatorID {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return models.ErrAccessDenied
-		}
-		if courseCreator, err := e.store.GetCourseCreator(ctx, inviteCode.CourseID); err != nil {
-			return models.ErrGetCourseCreator.Wrap(err)
-		} else if courseCreator.UserID != userID {
-			return models.ErrAccessDenied
+		if err := e.isActiveAdminAndCourseCreator(ctx, userID, inviteCode.CourseID); err != nil {
+			return err
 		}
 	}
 

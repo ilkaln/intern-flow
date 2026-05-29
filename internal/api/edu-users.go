@@ -218,7 +218,6 @@ func (s *Server) GetTrackTasksStatsHandler(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-
 // FOR USERS ABOUT USERS
 // GET USERS ON COURSE
 func (s *Server) GetCourseInternsHeandler(w http.ResponseWriter, r *http.Request) {
@@ -290,4 +289,256 @@ func (s *Server) GetCourseSpectatorsHeandler(w http.ResponseWriter, r *http.Requ
 	json.NewEncoder(w).Encode(models.GetCourseSpectatorsResp{CourseID: getCourseSpectatorsReq.CourseID, Spectators: spectators})
 }
 
-// SET USERS ON COURSE
+// SET / REMOVE USERS ON COURSE
+
+func (s *Server) SetCourseRoleHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.SetUserCourseRoleReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.SetCourseRole(r.Context(), req.SessionToken, req.CourseID, req.UserID, req.TargetRole)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrSetRole.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.ChangeCourseRoleResp{Message: models.MessageSucessSetRole})
+}
+
+func (s *Server) RemoveCourseRoleHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.RemoveCourseRoleReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.RemoveCourseRole(r.Context(), req.SessionToken, req.CourseID, req.UserID, req.Role)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrRemoveRole.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.ChangeCourseRoleResp{Message: models.MessageSucessRemoveRole})
+}
+
+func (s *Server) LeaveCourseRoleHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.LeaveCourseRoleReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.LeaveCourseRole(r.Context(), req.SessionToken, req.CourseID, req.Role)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrLeaveCourseRole.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.ChangeCourseRoleResp{Message: models.MessageSucessRemoveRole})
+}
+
+// SET / REMOVE INTERNS TO MENTOR
+
+func (s *Server) AttachInternsToMentorHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.AttachInternsToMentorReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.AttachInternsToMentor(r.Context(), req.SessionToken, req.InternIDs, req.CourseID, req.MentorID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrAttachInternsToMentor.Wrap(err))
+		return
+	}
+	json.NewEncoder(w).Encode(models.AttachInternsToMentorResp{Message: models.MessageSucessAttachInternsToMentor})
+}
+
+func (s *Server) AttachInternsToSelfHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.AttachInternsToSelfReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	selfID, err := s.engine.ValidateSession(req.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(models.ErrInactiveSession.Wrap(err))
+		return
+	}
+
+	if err := s.engine.AttachInternsToMentor(r.Context(), req.SessionToken, req.InternIDs, req.CourseID, selfID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrAttachInternsToMentor.Wrap(err))
+		return
+	}
+	json.NewEncoder(w).Encode(models.AttachInternsToMentorResp{Message: models.MessageSucessAttachInternsToMentor})
+}
+
+func (s *Server) AttachAllInternsToMentorHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.AttachAllInternsToMentorReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.AttachAllInternssToMentor(r.Context(), req.SessionToken, req.CourseID, req.MentorID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrAttachAllInternssToMentor.Wrap(err))
+		return
+	}
+	json.NewEncoder(w).Encode(models.AttachInternsToMentorResp{Message: models.MessageSucessAttachInternsToMentor})
+}
+
+func (s *Server) AttachAllInternsToSelfHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.AttachAllInternsToSelfReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	selfID, err := s.engine.ValidateSession(req.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(models.ErrInactiveSession.Wrap(err))
+		return
+	}
+
+	if err := s.engine.AttachAllInternssToMentor(r.Context(), req.SessionToken, req.CourseID, selfID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrAttachAllInternssToMentor.Wrap(err))
+		return
+	}
+
+	json.NewEncoder(w).Encode(models.AttachInternsToMentorResp{Message: models.MessageSucessAttachInternsToMentor})
+}
+
+func (s *Server) DetachInternsFromMentorHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.DetachInternsFromMentorReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.DetachInternsFromMentor(r.Context(), req.SessionToken, req.InternIDs, req.CourseID, req.MentorID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrDetachInternsFromMentor.Wrap(err))
+		return
+	}
+	json.NewEncoder(w).Encode(models.DetachInternsFromMentorResp{Message: models.MessageSucessDetachInternsFromMentor})
+}
+
+func (s *Server) DetachInternsFromSelfHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.DetachInternsFromSelfReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	selfID, err := s.engine.ValidateSession(req.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(models.ErrInactiveSession.Wrap(err))
+		return
+	}
+
+	if err := s.engine.DetachInternsFromMentor(r.Context(), req.SessionToken, req.InternIDs, req.CourseID, selfID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrDetachInternsFromMentor.Wrap(err))
+		return
+	}
+
+	json.NewEncoder(w).Encode(models.DetachInternsFromMentorResp{Message: models.MessageSucessDetachInternsFromMentor})
+}
+
+func (s *Server) DetachAllInternsFromMentorHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.DetachAllInternsFromMentorReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.DetachAllInternsFromMentor(r.Context(), req.SessionToken, req.CourseID, req.MentorID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrDetachAllInternsFromMentor.Wrap(err))
+		return
+	}
+
+	json.NewEncoder(w).Encode(models.DetachInternsFromMentorResp{Message: models.MessageSucessDetachInternsFromMentor})
+}
+
+func (s *Server) DetachAllInternsFromSelfHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.DetachAllInternsFromSelfReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	selfID, err := s.engine.ValidateSession(req.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(models.ErrInactiveSession.Wrap(err))
+		return
+	}
+
+	if err := s.engine.DetachAllInternsFromMentor(r.Context(), req.SessionToken, req.CourseID, selfID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrDetachAllInternsFromMentor.Wrap(err))
+		return
+	}
+
+	json.NewEncoder(w).Encode(models.DetachInternsFromMentorResp{Message: models.MessageSucessDetachInternsFromMentor})
+}

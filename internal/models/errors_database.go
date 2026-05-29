@@ -77,6 +77,12 @@ var (
 	ErrUpdateRole = &AppError{
 		Code: "failed to update user role",
 	}
+	ErrRowsAffected = &AppError{
+		Code: "failed to get database changes",
+	}
+	ErrNoChanges = &AppError{
+		Code: "no database changes after request",
+	}
 )
 
 // FILES

@@ -7,19 +7,15 @@ import (
 )
 
 const (
-	setUserRoleCourseQuery string = `
+	setUserCourseRoleQuery string = `
 		INSERT INTO course_users (course_id, user_id, user_role) 
 		VALUES ($1, $2, $3);
-	`
-
-	removeUserFromCourseQuery string = `
-		DELETE FROM course_users 
-		WHERE course_id = $1 AND user_id = $2;
+		ON CONFLICT (course_id, user_id, user_role) DO NOTHING;
 	`
 
 	removeUserFromCourseByRoleQuery string = `
 		DELETE FROM course_users 
-		WHERE course_id = $1 AND user_id = $2, user_role = $3;
+		WHERE course_id = $1 AND user_id = $2 AND user_role = $3;
 	`
 
 	updateUserRoleCourseQuery string = `
@@ -68,9 +64,17 @@ const (
 	// `
 
 	isUserOnCourseQuery string = `
-		SELECT 1
-		FROM course_users
-		WHERE course_id = $1, user_id = $2, user_role = $3;
+		SELECT EXISTS(
+			SELECT 1 
+			FROM course_users 
+			WHERE course_id = $1 AND user_id = $2 AND user_role = $3
+		);
+	`
+
+	areAllUsersOnCourseByRoleQuery string = `
+		SELECT COUNT(1) 
+		FROM course_users 
+		WHERE course_id = $1 AND user_role = $2 AND user_id = ANY($3);
 	`
 
 	getUserRoleCourseQuery string = `
@@ -79,34 +83,40 @@ const (
 		WHERE course_id = $1, user_id = $2;
 	`
 
-	setMentorToUserCourseQuery string = `
-		INSERT INTO course_mentor_interns (course_id, mentor_id, user_id) 
-		VALUES ($1, $2, $3);
+	attachInternsToMentorQuery string = `
+		INSERT INTO course_mentor_interns (course_id, intern_id, mentor_id)
+		SELECT $1, unnest($2::bigint[]), $3
+		ON CONFLICT (course_id, intern_id) DO UPDATE SET mentor_id = EXCLUDED.mentor_id;
 	`
 
-	removeMentorFromUserCourseQuery string = `
+	detachInternssFromMentorQuery string = `
 		DELETE FROM course_mentor_interns 
-		WHERE course_id = $1 AND mentor_id = $2 AND intern_is = $3;
+		WHERE course_id = $1 AND mentor_id = $2 AND intern_id = ANY($3);
+	`
+
+	detachAllInternsFromMentorQuery string = `
+		DELETE FROM course_mentor_interns 
+		WHERE course_id = $1 AND mentor_id = $2;
 	`
 )
 
-func (s *Storage) SetUserRoleCourse(ctx context.Context, role *models.UserRole, userID int64) error {
-	if _, err := s.db.ExecContext(ctx, setUserRoleCourseQuery, role.CourseID, userID, role.Role); err != nil {
+func (s *Storage) SetUserCourseRole(ctx context.Context, role *models.UserRole, userID int64) error {
+	if _, err := s.db.ExecContext(ctx, setUserCourseRoleQuery, role.CourseID, userID, role.Role); err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
 }
 
-func (s *Storage) RemoveUserRoleCourse(ctx context.Context, courseID, userID int64) error {
-	if _, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID); err != nil {
+func (s *Storage) RemoveUserCourseRole(ctx context.Context, role *models.UserRole, userID int64) error {
+	result, err := s.db.ExecContext(ctx, removeUserFromCourseByRoleQuery, role.CourseID, userID, role.Role)
+	if err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
-	return nil
-}
 
-func (s *Storage) RemoveUserFromCourseByRole(ctx context.Context, courseID, userID int64, role models.RoleType) error {
-	if _, err := s.db.ExecContext(ctx, removeUserFromCourseByRoleQuery, courseID, userID, role); err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
+	if rowsAffected, err := result.RowsAffected(); err != nil {
+		return models.ErrRowsAffected.Wrap(err)
+	} else if rowsAffected == 0 {
+		return models.ErrNoChanges
 	}
 	return nil
 }
@@ -142,16 +152,21 @@ func (s *Storage) GetCourseUsersByRole(ctx context.Context, courseID int64, role
 	}
 	defer rows.Close()
 
-	students := make([]models.User, 0)
+	interns := make([]models.User, 0)
 	for rows.Next() {
 		var u models.User
 		err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime)
 		if err != nil {
 			return nil, models.ErrScanObject.Wrap(err)
 		}
-		students = append(students, u)
+		interns = append(interns, u)
 	}
-	return students, nil
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return interns, nil
 }
 
 func (s *Storage) GetCourseCreator(ctx context.Context, courseID int64) (*models.User, error) {
@@ -251,6 +266,19 @@ func (s *Storage) IsUserOnCourseByRole(ctx context.Context, userID, courseID int
 	return exists, nil
 }
 
+func (s *Storage) AreAllUsersOnCourseByRole(ctx context.Context, internIDs []int64, courseID int64, role models.RoleType) (bool, error) {
+	if len(internIDs) == 0 {
+		return true, nil
+	}
+
+	var count int
+	err := s.db.QueryRowContext(ctx, areAllUsersOnCourseByRoleQuery, courseID, role, internIDs).Scan(&count)
+	if err != nil {
+		return false, models.ErrScanObject.Wrap(err)
+	}
+	return count == len(internIDs), nil
+}
+
 func (s *Storage) GetUserRoleCourse(ctx context.Context, userID, courseID int64) (*models.RoleType, error) {
 	var role models.RoleType
 
@@ -261,15 +289,37 @@ func (s *Storage) GetUserRoleCourse(ctx context.Context, userID, courseID int64)
 	return &role, nil
 }
 
-func (s *Storage) SetMentorToUserCourse(ctx context.Context, userID, mentorID, courseID int64) error {
-	if _, err := s.db.ExecContext(ctx, setMentorToUserCourseQuery, courseID, mentorID, userID); err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
+func (s *Storage) AttachInternsToMentor(ctx context.Context, internIDs []int64, courseID, mentorID int64) error {
+	if len(internIDs) == 0 {
+		return nil
+	}
+
+	if _, err := s.db.ExecContext(ctx, attachInternsToMentorQuery, courseID, internIDs, mentorID); err != nil {
+		return models.ErrBadRequest.Wrap(err)
 	}
 	return nil
 }
 
-func (s *Storage) RemoveMentorFromUserCourse(ctx context.Context, userID, mentorID, courseID int64) error {
-	if _, err := s.db.ExecContext(ctx, removeMentorFromUserCourseQuery, courseID, mentorID, userID); err != nil {
+func (s *Storage) DetachInternssFromMentor(ctx context.Context, courseID, mentorID int64, internIDs []int64) error {
+	if len(internIDs) == 0 {
+		return nil
+	}
+
+	result, err := s.db.ExecContext(ctx, detachInternssFromMentorQuery, courseID, mentorID, internIDs)
+	if err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+
+	if rows, err := result.RowsAffected(); err != nil {
+		return models.ErrRowsAffected.Wrap(err)
+	} else if rows == 0 {
+		return models.ErrNoChanges
+	}
+	return nil
+}
+
+func (s *Storage) DetachAllInternsFromMentor(ctx context.Context, courseID, mentorID int64) error {
+	if _, err := s.db.ExecContext(ctx, detachAllInternsFromMentorQuery, courseID, mentorID); err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil

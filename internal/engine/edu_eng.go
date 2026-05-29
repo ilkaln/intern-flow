@@ -228,19 +228,8 @@ func (e *Engine) UpdateCourse(ctx context.Context, token string, course *models.
 		return 0, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-		return 0, models.ErrCheckAdmin.Wrap(err)
-	} else if !ok {
-		return 0, models.ErrAccessDenied
-	}
-
-	oldCourse, err := e.store.GetCourseByID(ctx, course.CourseID)
-	if err != nil {
-		return 0, models.ErrGetCourseByID.Wrap(err)
-	}
-
-	if oldCourse.CreatorID != userID {
-		return 0, models.ErrAccessDenied
+	if err := e.isActiveAdminAndCourseCreator(ctx, userID, course.CourseID); err != nil {
+		return 0, err
 	}
 
 	if err := e.store.UpdateCourse(ctx, course); err != nil {
@@ -260,15 +249,8 @@ func (e *Engine) DeleteCourse(ctx context.Context, token string, courseID int64)
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-		return models.ErrCheckAdmin.Wrap(err)
-	} else if !ok {
-		return models.ErrAccessDenied
-	}
-	if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-		return models.ErrGetCourseCreator.Wrap(err)
-	} else if courseCreator.UserID != userID {
-		return models.ErrAccessDenied
+	if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
+		return err
 	}
 
 	if err := e.store.DeleteCourse(ctx, courseID); err != nil {
@@ -318,15 +300,8 @@ func (e *Engine) AddTrackToCourse(ctx context.Context, token string, courseID, t
 	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
 		return models.ErrCheckRole.Wrap(err)
 	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return models.ErrAccessDenied
-		}
-		if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-			return models.ErrGetCourseCreator.Wrap(err)
-		} else if courseCreator.UserID != userID {
-			return models.ErrAccessDenied
+		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
+			return err
 		}
 	}
 
@@ -403,15 +378,8 @@ func (e *Engine) RemoveTrackFromCourseByID(ctx context.Context, token string, co
 	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
 		return models.ErrCheckRole.Wrap(err)
 	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return models.ErrAccessDenied
-		}
-		if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-			return models.ErrGetCourseCreator.Wrap(err)
-		} else if courseCreator.UserID != userID {
-			return models.ErrAccessDenied
+		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
+			return err
 		}
 	}
 
@@ -431,15 +399,8 @@ func (e *Engine) RemoveTrackFromCourseByPosition(ctx context.Context, token stri
 	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
 		return models.ErrCheckRole.Wrap(err)
 	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return models.ErrAccessDenied
-		}
-		if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-			return models.ErrGetCourseCreator.Wrap(err)
-		} else if courseCreator.UserID != userID {
-			return models.ErrAccessDenied
+		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
+			return err
 		}
 	}
 
