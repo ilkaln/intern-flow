@@ -20,6 +20,12 @@ const (
 		WHERE code = $1;
 	`
 
+	getInviteCodesByCodeQuery string = `
+		SELECT code, creator_id, course_id, target_role, expires_at, activations_left
+		FROM invite_codes
+		WHERE code = $1;
+	`
+
 	getInviteCodesByCreatorIDQuery string = `
 		SELECT code, creator_id, course_id, target_role, expires_at, activations_left
 		FROM invite_codes
@@ -80,11 +86,36 @@ func (s *Storage) AddInviteCode(ctx context.Context, invite *models.InviteCode) 
 	return nil
 }
 
-func (s *Storage) DeleteInviteCodeQuery(ctx context.Context, tx *sql.Tx, code string) error {
+func (s *Storage) DeleteInviteCode(ctx context.Context, code string) error {
+	if _, err := s.db.ExecContext(ctx, deleteInviteCodeQuery, code); err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+	return nil
+}
+
+func (s *Storage) DeleteInviteTXCode(ctx context.Context, tx *sql.Tx, code string) error {
 	if _, err := tx.ExecContext(ctx, deleteInviteCodeQuery, code); err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
+}
+
+func (s *Storage) GetInviteCodesByCode(ctx context.Context, code string) (*models.InviteCode, error) {
+	var inviteCode models.InviteCode
+
+	err := s.db.QueryRowContext(ctx, getInviteCodesByCodeQuery, inviteCode).Scan(
+		&inviteCode.Code,
+		&inviteCode.CreatorID,
+		&inviteCode.CourseID,
+		&inviteCode.TargetRole,
+		&inviteCode.ExpiresAt,
+		&inviteCode.ActivationsLeft,
+	)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+
+	return &inviteCode, nil
 }
 
 func (s *Storage) GetInviteCodesByCreatorID(ctx context.Context, creator_id int64) ([]models.InviteCode, error) {
@@ -206,7 +237,7 @@ func (s *Storage) UseInviteCode(ctx context.Context, userID int64, code string) 
 	}
 
 	if invite.ActivationsLeft == 0 {
-		if err := s.DeleteInviteCodeQuery(ctx, tx, code); err != nil {
+		if err := s.DeleteInviteTXCode(ctx, tx, code); err != nil {
 			return nil, models.ErrDeleteInvite.Wrap(err)
 		}
 	}

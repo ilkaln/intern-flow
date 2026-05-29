@@ -62,3 +62,69 @@ func (s *Server) InviteCodeValidationHandler(w http.ResponseWriter, r *http.Requ
 		Type:     inviteCode.TargetRole,
 	})
 }
+
+func (s *Server) GetUserInviteCodesHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var getUserInviteCodesReq models.GetUserInviteCodesReq
+	if err := json.NewDecoder(r.Body).Decode(&getUserInviteCodesReq); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	inviteCodes, err := s.engine.GetUserInviteCodes(r.Context(), getUserInviteCodesReq.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetUserInviteCodes.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetInviteCodesResp{InviteCodes: inviteCodes})
+}
+
+func (s *Server) GetCourseInviteCodesHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var getCourseInviteCodesReq models.GetCourseInviteCodesReq
+	if err := json.NewDecoder(r.Body).Decode(&getCourseInviteCodesReq); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	inviteCodes, err := s.engine.GetCourseInviteCodes(r.Context(), getCourseInviteCodesReq.SessionToken, getCourseInviteCodesReq.CourseID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetCourseInviteCodes.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetInviteCodesResp{InviteCodes: inviteCodes})
+}
+
+func (s *Server) DeleteInviteCodeHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var deleteInviteCodeReq models.DeleteInviteCodeReq
+	if err := json.NewDecoder(r.Body).Decode(&deleteInviteCodeReq); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.DeleteInviteCode(r.Context(), deleteInviteCodeReq.SessionToken, deleteInviteCodeReq.InviteCode)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrDeleteInviteCode.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.DeleteInviteCodeResp{Message: models.MessageSucessDeleteInvCode})
+}

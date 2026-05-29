@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"intern-flow/internal/models"
 )
 
@@ -30,43 +29,43 @@ const (
 		DO NOTHING
 	`
 
-	getCourseUsersQuery string = `
-		SELECT u.user_id, u.username, u.password_hash, u.name, u.surname, u.role, u.email, u.registration_time
-		FROM users u
-		JOIN course_users cu ON u.user_id = cu.user_id
-		WHERE cu.course_id = $1
-		ORDER BY u.surname, u.name;
-	`
+	// getCourseUsersQuery string = `
+	// 	SELECT u.user_id, u.username, u.password_hash, u.name, u.surname, u.role, u.email, u.registration_time
+	// 	FROM users u
+	// 	JOIN course_users cu ON u.user_id = cu.user_id
+	// 	WHERE cu.course_id = $1
+	// 	ORDER BY u.surname, u.name;
+	// `
 
 	getCourseUsersByRoleQuery string = `
-		SELECT u.user_id, u.username, u.password_hash, u.name, u.surname, u.role, u.email, u.registration_time
+		SELECT u.user_id, u.username, u.password_hash, u.name, u.surname, u.email, u.registration_time
 		FROM users u
 		JOIN course_users cu ON u.user_id = cu.user_id
-		WHERE cu.course_id = $1 AND u.role = $2
+		WHERE cu.course_id = $1 AND cu.user_role = $2
 		ORDER BY u.surname, u.name;
 	`
 
 	getCourseCreatorQuery string = `
-		SELECT u.user_id, u.username, u.password_hash, u.name, u.surname, u.role, u.email, u.registration_time
+		SELECT u.user_id, u.username, u.password_hash, u.name, u.surname, u.email, u.registration_time
 		FROM users u
 		JOIN courses c ON u.user_id = c.creator_id
 		WHERE c.course_id = $1;
 	`
 
-	getUserCoursesByRoleQuery string = `
-		SELECT DISTINCT c.course_id, c.creator_id, c.name, c.description, c.attachments, c.creation_time
-		FROM courses c
-		LEFT JOIN course_users cu ON c.course_id = cu.course_id
-		LEFT JOIN users u ON cu.user_id = u.user_id
-		WHERE cu.user_id = $1 AND u.role = $2)
-		ORDER BY c.name;
-	`
+	// getUserCoursesByRoleQuery string = `
+	// 	SELECT DISTINCT c.course_id, c.creator_id, c.name, c.description, c.attachments, c.creation_time
+	// 	FROM courses c
+	// 	LEFT JOIN course_users cu ON c.course_id = cu.course_id
+	// 	LEFT JOIN users u ON cu.user_id = u.user_id
+	// 	WHERE cu.user_id = $1 AND u.role = $2)
+	// 	ORDER BY c.name;
+	// `
 
-	getCreatedCoursesQuery string = `
-		SELECT course_id, creator_id, name, description, attachments, creation_time
-		FROM courses
-		WHERE creator_id = $1;
-	`
+	// getCreatedCoursesQuery string = `
+	// 	SELECT course_id, creator_id, name, description, attachments, creation_time
+	// 	FROM courses
+	// 	WHERE creator_id = $1;
+	// `
 
 	isUserOnCourseQuery string = `
 		SELECT 1
@@ -119,23 +118,22 @@ func (s *Storage) UpdateUserRoleCourse(ctx context.Context, tx *sql.Tx, userID i
 	return nil
 }
 
-func (s *Storage) GetCourseUsers(ctx context.Context, courseID int64) ([]models.User, error) {
-	rows, err := s.db.QueryContext(ctx, getCourseUsersQuery, courseID)
-	if err != nil {
-		return nil, models.ErrDatabaseRequest.Wrap(err)
-	}
-	defer rows.Close()
-
-	users := make([]models.User, 0)
-	for rows.Next() {
-		var u models.User
-		if err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime); err != nil {
-			return nil, models.ErrScanObject.Wrap(err)
-		}
-		users = append(users, u)
-	}
-	return users, nil
-}
+// func (s *Storage) GetCourseUsers(ctx context.Context, courseID int64) ([]models.User, error) {
+// 	rows, err := s.db.QueryContext(ctx, getCourseUsersQuery, courseID)
+// 	if err != nil {
+// 		return nil, models.ErrDatabaseRequest.Wrap(err)
+// 	}
+// 	defer rows.Close()
+// 	users := make([]models.User, 0)
+// 	for rows.Next() {
+// 		var u models.User
+// 		if err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime); err != nil {
+// 			return nil, models.ErrScanObject.Wrap(err)
+// 		}
+// 		users = append(users, u)
+// 	}
+// 	return users, nil
+// }
 
 func (s *Storage) GetCourseUsersByRole(ctx context.Context, courseID int64, role models.RoleType) ([]models.User, error) {
 	rows, err := s.db.QueryContext(ctx, getCourseUsersByRoleQuery, courseID, role)
@@ -167,95 +165,81 @@ func (s *Storage) GetCourseCreator(ctx context.Context, courseID int64) (*models
 	return &u, nil
 }
 
-func (s *Storage) GetUserCoursesByRole(ctx context.Context, userID int64, role models.RoleType) ([]models.Course, error) {
-	rows, err := s.db.QueryContext(ctx, getUserCoursesByRoleQuery, userID, role)
-	if err != nil {
-		return nil, models.ErrDatabaseRequest.Wrap(err)
-	}
-	defer rows.Close()
+// func (s *Storage) GetUserCoursesByRole(ctx context.Context, userID int64, role models.RoleType) ([]models.Course, error) {
+// 	rows, err := s.db.QueryContext(ctx, getUserCoursesByRoleQuery, userID, role)
+// 	if err != nil {
+// 		return nil, models.ErrDatabaseRequest.Wrap(err)
+// 	}
+// 	defer rows.Close()
+// 	courses := make([]models.Course, 0)
+// 	for rows.Next() {
+// 		var (
+// 			course           models.Course
+// 			attachmentsBytes []byte
+// 		)
+// 		err := rows.Scan(
+// 			&course.CourseID,
+// 			&course.CreatorID,
+// 			&course.Name,
+// 			&course.Description,
+// 			&attachmentsBytes,
+// 			&course.CreationTime,
+// 		)
+// 		if err != nil {
+// 			return nil, models.ErrScanObject.Wrap(err)
+// 		}
+// 		if len(attachmentsBytes) > 0 {
+// 			if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
+// 				return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
+// 			}
+// 		} else {
+// 			course.Attachments = make([]models.Attachment, 0)
+// 		}
+// 		courses = append(courses, course)
+// 	}
+// 	if err = rows.Err(); err != nil {
+// 		return nil, models.ErrRowsIteration.Wrap(err)
+// 	}
+// 	return courses, nil
+// }
 
-	courses := make([]models.Course, 0)
-
-	for rows.Next() {
-		var (
-			course           models.Course
-			attachmentsBytes []byte
-		)
-
-		err := rows.Scan(
-			&course.CourseID,
-			&course.CreatorID,
-			&course.Name,
-			&course.Description,
-			&attachmentsBytes,
-			&course.CreationTime,
-		)
-		if err != nil {
-			return nil, models.ErrScanObject.Wrap(err)
-		}
-
-		if len(attachmentsBytes) > 0 {
-			if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
-				return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
-			}
-		} else {
-			course.Attachments = make([]models.Attachment, 0)
-		}
-
-		courses = append(courses, course)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, models.ErrRowsIteration.Wrap(err)
-	}
-
-	return courses, nil
-}
-
-func (s *Storage) GetCreatedCourses(ctx context.Context, userID int64) ([]models.Course, error) {
-	rows, err := s.db.QueryContext(ctx, getCreatedCoursesQuery, userID)
-	if err != nil {
-		return nil, models.ErrDatabaseRequest.Wrap(err)
-	}
-	defer rows.Close()
-
-	courses := make([]models.Course, 0)
-
-	for rows.Next() {
-		var (
-			course           models.Course
-			attachmentsBytes []byte
-		)
-
-		err := rows.Scan(
-			&course.CourseID,
-			&course.CreatorID,
-			&course.Name,
-			&course.Description,
-			&attachmentsBytes,
-			&course.CreationTime,
-		)
-		if err != nil {
-			return nil, models.ErrScanObject.Wrap(err)
-		}
-
-		if len(attachmentsBytes) > 0 {
-			if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
-				return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
-			}
-		} else {
-			course.Attachments = make([]models.Attachment, 0)
-		}
-
-		courses = append(courses, course)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, models.ErrRowsIteration.Wrap(err)
-	}
-
-	return courses, nil
-}
+// func (s *Storage) GetCreatedCourses(ctx context.Context, userID int64) ([]models.Course, error) {
+// 	rows, err := s.db.QueryContext(ctx, getCreatedCoursesQuery, userID)
+// 	if err != nil {
+// 		return nil, models.ErrDatabaseRequest.Wrap(err)
+// 	}
+// 	defer rows.Close()
+// 	courses := make([]models.Course, 0)
+// 	for rows.Next() {
+// 		var (
+// 			course           models.Course
+// 			attachmentsBytes []byte
+// 		)
+// 		err := rows.Scan(
+// 			&course.CourseID,
+// 			&course.CreatorID,
+// 			&course.Name,
+// 			&course.Description,
+// 			&attachmentsBytes,
+// 			&course.CreationTime,
+// 		)
+// 		if err != nil {
+// 			return nil, models.ErrScanObject.Wrap(err)
+// 		}
+// 		if len(attachmentsBytes) > 0 {
+// 			if err = json.Unmarshal(attachmentsBytes, &course.Attachments); err != nil {
+// 				return nil, models.ErrFailedUnmarshalAttachments.Wrap(err)
+// 			}
+// 		} else {
+// 			course.Attachments = make([]models.Attachment, 0)
+// 		}
+// 		courses = append(courses, course)
+// 	}
+// 	if err = rows.Err(); err != nil {
+// 		return nil, models.ErrRowsIteration.Wrap(err)
+// 	}
+// 	return courses, nil
+// }
 
 func (s *Storage) IsUserOnCourseByRole(ctx context.Context, userID, courseID int64, role models.RoleType) (bool, error) {
 	var exists bool

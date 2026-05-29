@@ -35,6 +35,15 @@ type UpdateTaskResp struct {
 	TaskID int64 `json:"task_id"`
 }
 
+type DeleteTaskReq struct {
+	SessionToken string `json:"session_token"`
+	TaskID       int64  `json:"task_id"`
+}
+
+type DeleteTaskResp struct {
+	Message string `json:"message"`
+}
+
 type CreateTrackReq struct {
 	SessionToken         string  `json:"session_token"`
 	Name                 string  `json:"name"`
@@ -60,6 +69,15 @@ type UpdateTrackReq struct {
 type UpdateTrackResp struct {
 	TrackID int64  `json:"track_id"`
 	Warning string `json:"warning,omitempty"`
+}
+
+type DeleteTrackReq struct {
+	SessionToken string `json:"session_token"`
+	TrackID      int64  `json:"track_id"`
+}
+
+type DeleteTrackResp struct {
+	Message string `json:"message"`
 }
 
 type CreateCourseReq struct {
@@ -88,6 +106,23 @@ type UpdateCourseResp struct {
 	CourseID int64  `json:"course_id"`
 	Warning  string `json:"warning,omitempty"`
 }
+
+type DeleteCourseReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+}
+
+type DeleteCourseResp struct {
+	Message string `json:"message"`
+}
+
+var (
+	MessageSucessDeleteTask   string = "Задача успешно удалена!"
+	MessageSucessDeleteTrack  string = "Трек успешно удален!"
+	MessageSucessDeleteCourse string = "Курс успешно удален!"
+)
+
+// EDU ATTACH
 
 type AddTaskToTrackReq struct {
 	SessionToken string `json:"session_token"`

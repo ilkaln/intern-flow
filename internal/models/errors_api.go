@@ -37,6 +37,24 @@ var (
 	}
 )
 
+var (
+	ErrGetUserInviteCodes = &AppError{
+		Code:    "failed to get user invite codes",
+		Message: "Ошибка получения инвайт-кодов",
+	}
+	ErrGetCourseInviteCodes = &AppError{
+		Code:    "failed to get course invite codes",
+		Message: "Ошибка получения инвайт-кодов",
+	}
+)
+
+var (
+	ErrDeleteInviteCode = &AppError{
+		Code:    "failed to delete invite code",
+		Message: "Ошибка удаления инвайт-кода",
+	}
+)
+
 // EDU
 
 var (
@@ -70,6 +88,21 @@ var (
 	ErrUpdateCourse = &AppError{
 		Code:    "failed to update course",
 		Message: "Ошибка сохранения задачи",
+	}
+)
+
+var (
+	ErrDeleteTask = &AppError{
+		Code:    "failed_deleting_task",
+		Message: "Ошибка удаления задачи",
+	}
+	ErrDeleteTrack = &AppError{
+		Code:    "failed_deleting_track",
+		Message: "Ошибка удаления трека",
+	}
+	ErrDeleteCourse = &AppError{
+		Code:    "failed_deleting_course",
+		Message: "Ошибка удаления курса",
 	}
 )
 

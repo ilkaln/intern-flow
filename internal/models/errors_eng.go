@@ -71,6 +71,26 @@ var (
 		Code:    "invite not found",
 		Message: "Передан несуществующий инвайт-код",
 	}
+
+	ErrGetInviteCodesByCode = &AppError{
+		Code:    "failed to get invite codes from database",
+		Message: "Ошибка получения инвайт-кодов",
+	}
+
+	ErrGetInviteCodesByCreatorID = &AppError{
+		Code:    "failed to get invite codes from database",
+		Message: "Ошибка получения инвайт-кодов",
+	}
+
+	ErrGetInviteCodesByCourseID = &AppError{
+		Code:    "failed to get invite codes from database",
+		Message: "Ошибка получения инвайт-кодов",
+	}
+
+	ErrDBDeleteInviteCode = &AppError{
+		Code:    "failed to delete invite code from database",
+		Message: "Ошибка удаления инвайт-кода",
+	}
 )
 
 // USER HELPERS
@@ -231,6 +251,21 @@ var (
 
 	ErrGetCourseByID = &AppError{
 		Code: "failed to get course by ID",
+	}
+)
+
+var (
+	ErrDBDeleteTask = &AppError{
+		Code:    "failed to delete task from database",
+		Message: "Ошибка удаления задачи",
+	}
+	ErrDBDeleteTrack = &AppError{
+		Code:    "failed to delete track from database",
+		Message: "Ошибка удаления трека",
+	}
+	ErrDBDeleteCourse = &AppError{
+		Code:    "failed to delete course from database",
+		Message: "Ошибка удаления курса",
 	}
 )
 

@@ -102,6 +102,27 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(models.UpdateTaskResp{TaskID: taskID})
 }
 
+func (s *Server) DeleteTaskHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.DeleteTaskReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.DeleteTask(r.Context(), req.SessionToken, req.TaskID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrDeleteTask.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.DeleteTaskResp{Message: models.MessageSucessDeleteTask})
+}
+
 // TRACK
 
 func (s *Server) CreateTrackHandler(w http.ResponseWriter, r *http.Request) {
@@ -204,6 +225,27 @@ func (s *Server) UpdateTrackHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(models.UpdateTrackResp{TrackID: trackID})
 }
 
+func (s *Server) DeleteTrackHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.DeleteTrackReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.DeleteTrack(r.Context(), req.SessionToken, req.TrackID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrDeleteTrack.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.DeleteTrackResp{Message: models.MessageSucessDeleteTrack})
+}
+
 // COURSE
 
 func (s *Server) CreateCourseHandler(w http.ResponseWriter, r *http.Request) {
@@ -304,6 +346,27 @@ func (s *Server) UpdateCourseHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(models.UpdateCourseResp{CourseID: courseID})
+}
+
+func (s *Server) DeleteCourseHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.DeleteCourseReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	if err := s.engine.DeleteCourse(r.Context(), req.SessionToken, req.CourseID); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrDeleteCourse.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.DeleteCourseResp{Message: models.MessageSucessDeleteCourse})
 }
 
 // ATTACH

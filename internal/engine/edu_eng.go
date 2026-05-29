@@ -66,6 +66,33 @@ func (e *Engine) UpdateTask(ctx context.Context, token string, task *models.Task
 	return task.TaskID, nil
 }
 
+func (e *Engine) DeleteTask(ctx context.Context, token string, taskID int64) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
+		return models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		return models.ErrAccessDenied
+	}
+
+	task, err := e.store.GetTrackByID(ctx, taskID)
+	if err != nil {
+		return models.ErrGetTrackByID.Wrap(err)
+	}
+	if task.CreatorID != userID {
+		return models.ErrAccessDenied
+	}
+
+	if err := e.store.DeleteTask(ctx, taskID); err != nil {
+		return models.ErrDBDeleteTask.Wrap(err)
+	}
+	return nil
+}
+
 // TRACK
 
 func (e *Engine) CreateTrack(ctx context.Context, token string, track *models.Track, taskIDs []int64) (int64, error) {
@@ -133,6 +160,33 @@ func (e *Engine) UpdateTrack(ctx context.Context, token string, track *models.Tr
 	return track.TrackID, nil
 }
 
+func (e *Engine) DeleteTrack(ctx context.Context, token string, trackID int64) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
+		return models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		return models.ErrAccessDenied
+	}
+
+	track, err := e.store.GetTrackByID(ctx, trackID)
+	if err != nil {
+		return models.ErrGetTrackByID.Wrap(err)
+	}
+	if track.CreatorID != userID {
+		return models.ErrAccessDenied
+	}
+
+	if err := e.store.DeleteTrack(ctx, trackID); err != nil {
+		return models.ErrDBDeleteTrack.Wrap(err)
+	}
+	return nil
+}
+
 // COURSE
 
 func (e *Engine) CreateCourse(ctx context.Context, token string, course *models.Course, trackIDs []int64) (int64, error) {
@@ -198,6 +252,29 @@ func (e *Engine) UpdateCourse(ctx context.Context, token string, course *models.
 	}
 
 	return course.CourseID, nil
+}
+
+func (e *Engine) DeleteCourse(ctx context.Context, token string, courseID int64) error {
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+		return models.ErrCheckAdmin.Wrap(err)
+	} else if !ok {
+		return models.ErrAccessDenied
+	}
+	if courseCreator, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
+		return models.ErrGetCourseCreator.Wrap(err)
+	} else if courseCreator.UserID != userID {
+		return models.ErrAccessDenied
+	}
+
+	if err := e.store.DeleteCourse(ctx, courseID); err != nil {
+		return models.ErrDBDeleteCourse.Wrap(err)
+	}
+	return nil
 }
 
 // ATTACH
