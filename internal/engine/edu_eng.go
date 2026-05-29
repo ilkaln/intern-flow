@@ -66,6 +66,21 @@ func (e *Engine) UpdateTask(ctx context.Context, token string, task *models.Task
 	return task.TaskID, nil
 }
 
+func (e *Engine) GetTask(ctx context.Context, token string, taskID int64) (*models.Task, error) {
+
+	_, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	task, err := e.store.GetTaskByID(ctx, taskID)
+	if err != nil {
+		return nil, models.ErrGetTaskByID.Wrap(err)
+	}
+
+	return task, nil
+}
+
 func (e *Engine) DeleteTask(ctx context.Context, token string, taskID int64) error {
 
 	userID, err := e.ValidateSession(token)
@@ -160,6 +175,21 @@ func (e *Engine) UpdateTrack(ctx context.Context, token string, track *models.Tr
 	return track.TrackID, nil
 }
 
+func (e *Engine) GetTrack(ctx context.Context, token string, trackID int64) (*models.Track, error) {
+
+	_, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	track, err := e.store.GetTrackByID(ctx, trackID)
+	if err != nil {
+		return nil, models.ErrGetTrackByID.Wrap(err)
+	}
+
+	return track, nil
+}
+
 func (e *Engine) DeleteTrack(ctx context.Context, token string, trackID int64) error {
 
 	userID, err := e.ValidateSession(token)
@@ -241,6 +271,21 @@ func (e *Engine) UpdateCourse(ctx context.Context, token string, course *models.
 	}
 
 	return course.CourseID, nil
+}
+
+func (e *Engine) GetCourse(ctx context.Context, token string, courseID int64) (*models.Course, error) {
+
+	_, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	course, err := e.store.GetCourseByID(ctx, courseID)
+	if err != nil {
+		return nil, models.ErrGetCourseByID.Wrap(err)
+	}
+
+	return course, nil
 }
 
 func (e *Engine) DeleteCourse(ctx context.Context, token string, courseID int64) error {
@@ -409,60 +454,3 @@ func (e *Engine) RemoveTrackFromCourseByPosition(ctx context.Context, token stri
 	}
 	return nil
 }
-
-// func (e *Engine) GetUserCoursesByRole(ctx context.Context, token string, role models.RoleType) ([]models.Course, error) {
-
-// 	userID, err := e.ValidateSession(token)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("Unauthorized user: %w", err)
-// 	}
-
-// 	courses, err := e.store.GetUserCoursesByRole(ctx, userID, role)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("Failed getting courses list: %w", err)
-// 	}
-
-// 	return courses, nil
-// }
-
-// func (e *Engine) GetCreatedCourses(ctx context.Context, token string) (*[]models.Course, error) {
-
-// 	userID, err := e.ValidateSession(token)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("Unauthorized user: %w", err)
-// 	}
-
-// 	if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-// 		return nil, fmt.Errorf("Faled role checking: %w", err)
-// 	} else if !ok {
-// 		return nil, ErrAccessDenied
-// 	}
-
-// 	courses, err := e.store.GetCreatedCourses(ctx, userID)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("Failed getting courses list: %w", err)
-// 	}
-
-// 	return &courses, nil
-// }
-
-// func (e *Engine) GetInternTracksIntoCourse(ctx context.Context, token string, courseID int64) ([]models.Track, error) {
-
-// 	userID, err := e.ValidateSession(token)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("Unauthorized user: %w", err)
-// 	}
-
-// 	if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-// 		return nil, fmt.Errorf("Faled role checking: %w", err)
-// 	} else if !ok {
-// 		return nil, ErrAccessDenied
-// 	}
-
-// 	tracks, err := e.store.GetCreatedCourses(ctx, userID)
-// 	if err != nil {
-// 		return  nil, fmt.Errorf("Failed getting courses list: %w", err)
-// 	}
-
-// 	return &courses, nil
-// }

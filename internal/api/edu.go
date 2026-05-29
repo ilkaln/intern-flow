@@ -102,6 +102,43 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(models.UpdateTaskResp{TaskID: taskID})
 }
 
+func (s *Server) GetTaskkHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetEDUReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	task, err := s.engine.GetTask(r.Context(), req.SessionToken, req.ObjectID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetTask.Wrap(err))
+		return
+	}
+
+	fileIDs := make([]int64, 0, len(task.Attachments))
+	for _, att := range task.Attachments {
+		fileIDs = append(fileIDs, att.FileID)
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetTaskResp{
+		TaskID:            task.TaskID,
+		TaskName:          task.Name,
+		TaskDescription:   task.Description,
+		Type:              task.Type,
+		Title:             task.Title,
+		Content:           task.Content,
+		Condition:         task.Condition,
+		AnswerData:        task.AnswerData,
+		AttachingFilesIDs: fileIDs,
+	})
+}
+
 func (s *Server) DeleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
@@ -225,6 +262,38 @@ func (s *Server) UpdateTrackHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(models.UpdateTrackResp{TrackID: trackID})
 }
 
+func (s *Server) GetTrackHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetEDUReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	track, err := s.engine.GetTrack(r.Context(), req.SessionToken, req.ObjectID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetTrack.Wrap(err))
+		return
+	}
+
+	fileIDs := make([]int64, 0, len(track.Attachments))
+	for _, att := range track.Attachments {
+		fileIDs = append(fileIDs, att.FileID)
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetTrackResp{
+		TrackID:           track.TrackID,
+		Name:              track.Name,
+		Description:       track.Description,
+		AttachingFilesIDs: fileIDs,
+	})
+}
+
 func (s *Server) DeleteTrackHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
@@ -346,6 +415,38 @@ func (s *Server) UpdateCourseHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(models.UpdateCourseResp{CourseID: courseID})
+}
+
+func (s *Server) GetCourseHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetEDUReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	course, err := s.engine.GetCourse(r.Context(), req.SessionToken, req.ObjectID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetCourse.Wrap(err))
+		return
+	}
+
+	fileIDs := make([]int64, 0, len(course.Attachments))
+	for _, att := range course.Attachments {
+		fileIDs = append(fileIDs, att.FileID)
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetCourseResp{
+		CourseID:          course.CourseID,
+		Name:              course.Name,
+		Description:       course.Description,
+		AttachingFilesIDs: fileIDs,
+	})
 }
 
 func (s *Server) DeleteCourseHandler(w http.ResponseWriter, r *http.Request) {

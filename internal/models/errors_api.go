@@ -121,12 +121,29 @@ var (
 
 	ErrUpdateTrack = &AppError{
 		Code:    "failed to update track",
-		Message: "Ошибка сохранения задачи",
+		Message: "Ошибка сохранения трека",
 	}
 
 	ErrUpdateCourse = &AppError{
 		Code:    "failed to update course",
-		Message: "Ошибка сохранения задачи",
+		Message: "Ошибка сохранения курса",
+	}
+)
+
+var (
+	ErrGetTask = &AppError{
+		Code:    "failed to get task",
+		Message: "Ошибка получения задачи",
+	}
+
+	ErrGetTrack = &AppError{
+		Code:    "failed to get track",
+		Message: "Ошибка получения трека",
+	}
+
+	ErrGetCourse = &AppError{
+		Code:    "failed to get course",
+		Message: "Ошибка получения курса",
 	}
 )
 

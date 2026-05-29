@@ -17,7 +17,7 @@ type QuizOptions struct {
 }
 
 type Attachment struct {
-	FileID   string `json:"file_id"`
+	FileID   int64  `json:"file_id"`
 	FileName string `json:"file_name"`
 }
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"intern-flow/internal/models"
 
 	"github.com/lib/pq"
@@ -80,7 +79,7 @@ func (s *Storage) GetFileNamesByIDs(ctx context.Context, fileIDs []int64) ([]mod
 			return nil, models.ErrScanObject.Wrap(err)
 		}
 
-		att.FileID = fmt.Sprintf("%d", id)
+		att.FileID = id
 		attachments = append(attachments, att)
 	}
 

@@ -399,6 +399,37 @@ type DetachInternsFromMentorResp struct {
 
 // EDU MODULES
 
+type GetEDUReq struct {
+	SessionToken string `json:"session_token"`
+	ObjectID     int64  `json:"object_id"`
+}
+
+type GetTaskResp struct {
+	TaskID            int64        `json:"task_id"`
+	TaskName          string       `json:"task_name"`
+	TaskDescription   string       `json:"task_description"`
+	Type              TaskType     `json:"type"`
+	Title             string       `json:"title"`
+	Content           string       `json:"content"`
+	Condition         string       `json:"condition"`
+	AnswerData        *QuizOptions `json:"answer_data,omitempty"`
+	AttachingFilesIDs []int64      `json:"attaching_files_IDs"`
+}
+
+type GetTrackResp struct {
+	TrackID           int64   `json:"track_id"`
+	Name              string  `json:"name"`
+	Description       string  `json:"description"`
+	AttachingFilesIDs []int64 `json:"attaching_files_IDs"`
+}
+
+type GetCourseResp struct {
+	CourseID          int64   `json:"course_id"`
+	Name              string  `json:"name"`
+	Description       string  `json:"description"`
+	AttachingFilesIDs []int64 `json:"attaching_files_IDs"`
+}
+
 // COURSE USERS
 
 type GetCourseUsersReq struct {
