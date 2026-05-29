@@ -155,12 +155,17 @@ var (
 	ErrGetUserProfile = &AppError{
 		Code: "failed_getting_user_profile",
 	}
-
+)
+var (
 	ErrUpdateUserProfile = &AppError{
 		Code: "failed_updating_user_profile",
 	}
 
 	ErrUpdateUserPassword = &AppError{
 		Code: "failed_updating_user_password",
+	}
+
+	ErrDeleteUser = &AppError{
+		Code: "failed to delete user",
 	}
 )

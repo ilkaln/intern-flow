@@ -226,7 +226,6 @@ func (s *Storage) GetCreatedCoursesProgress(ctx context.Context, creatorID int64
 	return courses, nil
 }
 
-
 func (s *Storage) GetCourseTracksStatsProgress(ctx context.Context, courseID int64) ([]models.TrackStatsProgress, error) {
 	rows, err := s.db.QueryContext(ctx, getCourseTracksStatsProgressQuery, courseID)
 	if err != nil {

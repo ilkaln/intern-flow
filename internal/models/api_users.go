@@ -68,6 +68,16 @@ type UpdateUserResp struct {
 	Message string `json:"message"`
 }
 
+type DeleteUserReq struct {
+	SessionToken string `json:"session_token"`
+	Password     string `json:"password"`
+}
+
+type DeleteUserResp struct {
+	Message string `json:"message"`
+}
+
 var (
 	MessageSucessUpdateUserData string = "Данные пользователя успешно обновлены!"
+	MessageSucessDeleteUser string = "Аккаунт пользователя успешно удален!"
 )

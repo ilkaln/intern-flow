@@ -173,21 +173,33 @@ var (
 // USERS
 
 var (
-	ErrAddUser = &AppError{
-		Code: "failed to add user",
+	ErrDBAddUser = &AppError{
+		Code: "failed to add user to database",
+	}
+
+	ErrDBUpdateUserProfile = &AppError{
+		Code: "failed to update user profile in database",
+	}
+
+	ErrDBUpdateUserPassword = &AppError{
+		Code: "failed to update user password in database",
+	}
+
+	ErrDBDeleteUser = &AppError{
+		Code: "failed to delete user from database",
 	}
 )
 
 var (
-	ErrGetUserByUsername = &AppError{
+	ErrDBGetUserByUsername = &AppError{
 		Code: "failed to get user by username",
 	}
 
-	ErrGetUserByEmail = &AppError{
+	ErrDBGetUserByEmail = &AppError{
 		Code: "failed to get user by email",
 	}
 
-	ErrGetUserByID = &AppError{
+	ErrDBGetUserByID = &AppError{
 		Code: "failed to get user by email",
 	}
 )

@@ -163,7 +163,7 @@ func (s *Storage) UpdateUser(ctx context.Context, user *models.User) error {
 	return nil
 }
 
-func (s *Storage) DeleteUser(ctx context.Context, userID string) error {
+func (s *Storage) DeleteUser(ctx context.Context, userID int64) error {
 	_, err := s.db.ExecContext(ctx, deleteUserQuery, userID)
 	if err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)

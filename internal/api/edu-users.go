@@ -6,6 +6,8 @@ import (
 	"net/http"
 )
 
+// FOR USER ABOUT EDU
+// INTERN
 func (s *Server) GetInternCoursesHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
@@ -27,75 +29,6 @@ func (s *Server) GetInternCoursesHandler(w http.ResponseWriter, r *http.Request)
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(models.GetInternCoursesResp{StudyingCourses: courses})
-}
-
-func (s *Server) GetMentoringCoursesHandler(w http.ResponseWriter, r *http.Request) {
-
-	w.Header().Set("Content-Type", "application/json")
-
-	var getMentoringCoursesReq models.GetMentoringCoursesReq
-	err := json.NewDecoder(r.Body).Decode(&getMentoringCoursesReq)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
-		return
-	}
-
-	courses, err := s.engine.GetMentoringCoursesWithProgress(r.Context(), getMentoringCoursesReq.SessionToken)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrGetMentoringCourses.Wrap(err))
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(models.GetMentoringCoursesResp{MentoringCourses: courses})
-}
-
-func (s *Server) GetSpectatingCoursesHandler(w http.ResponseWriter, r *http.Request) {
-
-	w.Header().Set("Content-Type", "application/json")
-
-	var getSpectatingCoursesReq models.GetSpectatingCoursesReq
-	err := json.NewDecoder(r.Body).Decode(&getSpectatingCoursesReq)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
-		return
-	}
-
-	courses, err := s.engine.GetSpectatingCoursesWithProgress(r.Context(), getSpectatingCoursesReq.SessionToken)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrGetSpectatingCourses.Wrap(err))
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(models.GetSpectatingCoursesResp{SpectatingCourses: courses})
-}
-
-func (s *Server) GetCreatingCoursesHandler(w http.ResponseWriter, r *http.Request) {
-
-	w.Header().Set("Content-Type", "application/json")
-
-	var getCreatedCoursesReq models.GetCreatedCoursesReq
-	err := json.NewDecoder(r.Body).Decode(&getCreatedCoursesReq)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
-		return
-	}
-
-	courses, err := s.engine.GetCreatedCoursesWithProgress(r.Context(), getCreatedCoursesReq.SessionToken)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrGetCreatedCourses.Wrap(err))
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(models.GetCreatedCoursesResp{CreatedCourses: courses})
 }
 
 func (s *Server) GetInternCourseTracksHandler(w http.ResponseWriter, r *http.Request) {
@@ -153,6 +86,83 @@ func (s *Server) GetInternTrackTasksHandler(w http.ResponseWriter, r *http.Reque
 	})
 }
 
+// MENTOR
+
+func (s *Server) GetMentoringCoursesHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var getMentoringCoursesReq models.GetMentoringCoursesReq
+	err := json.NewDecoder(r.Body).Decode(&getMentoringCoursesReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	courses, err := s.engine.GetMentoringCoursesWithProgress(r.Context(), getMentoringCoursesReq.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetMentoringCourses.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetMentoringCoursesResp{MentoringCourses: courses})
+}
+
+// SPECTATOR
+
+func (s *Server) GetSpectatingCoursesHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var getSpectatingCoursesReq models.GetSpectatingCoursesReq
+	err := json.NewDecoder(r.Body).Decode(&getSpectatingCoursesReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	courses, err := s.engine.GetSpectatingCoursesWithProgress(r.Context(), getSpectatingCoursesReq.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetSpectatingCourses.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetSpectatingCoursesResp{SpectatingCourses: courses})
+}
+
+// CREATOR (ADMIN)
+
+func (s *Server) GetCreatingCoursesHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var getCreatedCoursesReq models.GetCreatedCoursesReq
+	err := json.NewDecoder(r.Body).Decode(&getCreatedCoursesReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	courses, err := s.engine.GetCreatedCoursesWithProgress(r.Context(), getCreatedCoursesReq.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetCreatedCourses.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetCreatedCoursesResp{CreatedCourses: courses})
+}
+
+// ABOUT EDU STATISTICS
+
 func (s *Server) GetCourseTracksStatsHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
@@ -207,3 +217,77 @@ func (s *Server) GetTrackTasksStatsHandler(w http.ResponseWriter, r *http.Reques
 		Tasks:    tasks,
 	})
 }
+
+
+// FOR USERS ABOUT USERS
+// GET USERS ON COURSE
+func (s *Server) GetCourseInternsHeandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var getCourseInternsReq models.GetCourseUsersReq
+	err := json.NewDecoder(r.Body).Decode(&getCourseInternsReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	users, err := s.engine.GetCourseUsersByRole(r.Context(), getCourseInternsReq.SessionToken, getCourseInternsReq.CourseID, models.RoleTypeIntern)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetCourseInterns.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetCourseInternsResp{CourseID: getCourseInternsReq.CourseID, Users: users})
+}
+
+func (s *Server) GetCourseMentorsHeandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var getCourseMentorsReq models.GetCourseUsersReq
+	err := json.NewDecoder(r.Body).Decode(&getCourseMentorsReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	mentors, err := s.engine.GetCourseUsersByRole(r.Context(), getCourseMentorsReq.SessionToken, getCourseMentorsReq.CourseID, models.RoleTypeMentor)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetCourseMentors.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetCourseMentorsResp{CourseID: getCourseMentorsReq.CourseID, Mentors: mentors})
+}
+
+func (s *Server) GetCourseSpectatorsHeandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var getCourseSpectatorsReq models.GetCourseUsersReq
+	err := json.NewDecoder(r.Body).Decode(&getCourseSpectatorsReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	spectators, err := s.engine.GetCourseUsersByRole(r.Context(), getCourseSpectatorsReq.SessionToken, getCourseSpectatorsReq.CourseID, models.RoleTypeSpectator)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetCourseSpectators.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetCourseSpectatorsResp{CourseID: getCourseSpectatorsReq.CourseID, Spectators: spectators})
+}
+
+// SET USERS ON COURSE

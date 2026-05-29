@@ -106,7 +106,7 @@ func (s *Storage) RemoveUserRoleCourse(ctx context.Context, courseID, userID int
 }
 
 func (s *Storage) RemoveUserFromCourseByRole(ctx context.Context, courseID, userID int64, role models.RoleType) error {
-	if _, err := s.db.ExecContext(ctx, removeUserFromCourseQuery, courseID, userID, role); err != nil {
+	if _, err := s.db.ExecContext(ctx, removeUserFromCourseByRoleQuery, courseID, userID, role); err != nil {
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil

@@ -165,7 +165,7 @@ func (s *Storage) LogInviteCodeActivation(ctx context.Context, tx *sql.Tx, userI
 func (s *Storage) IsInviteCode(ctx context.Context, code string) (bool, error) {
 	var exists bool
 
-	if err := s.db.QueryRowContext(ctx, isUserOnCourseQuery, code).Scan(&exists); err != nil {
+	if err := s.db.QueryRowContext(ctx, isInviteCodeQuery, code).Scan(&exists); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return false, nil
 		}

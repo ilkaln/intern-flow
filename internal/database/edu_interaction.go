@@ -58,16 +58,16 @@ const (
 		WHERE track_id = $1 AND position > $2;
 	`
 
-	swapTasksTrackQuery string = `
-		UPDATE tasks_track 
-		SET position = CASE 
-			WHEN position = $2 THEN $3 
-			WHEN position = $3 THEN $2 
-		END
-		WHERE track_id = $1 AND position IN ($2, $3);
-	`
+	// swapTasksTrackQuery string = `
+	// 	UPDATE tasks_track 
+	// 	SET position = CASE 
+	// 		WHEN position = $2 THEN $3 
+	// 		WHEN position = $3 THEN $2 
+	// 	END
+	// 	WHERE track_id = $1 AND position IN ($2, $3);
+	// `
 
-	// COURSE <=> TRACK
+// COURSE <=> TRACK
 
 	// addTrackToCourseQuery string = `
 	// 	INSERT INTO tracks_course (course_id, track_id, position)
@@ -119,14 +119,14 @@ const (
 		WHERE course_id = $1 AND position > $2;
 	`
 
-	swapTracksCourseQuery string = `
-		UPDATE tracks_course 
-		SET position = CASE 
-			WHEN position = $2 THEN $3 
-			WHEN position = $3 THEN $2 
-		END
-		WHERE course_id = $1 AND position IN ($2, $3);
-	`
+	// swapTracksCourseQuery string = `
+	// 	UPDATE tracks_course 
+	// 	SET position = CASE 
+	// 		WHEN position = $2 THEN $3 
+	// 		WHEN position = $3 THEN $2 
+	// 	END
+	// 	WHERE course_id = $1 AND position IN ($2, $3);
+	// `
 )
 
 // TRACK <=> TASK
@@ -277,16 +277,16 @@ func (s *Storage) UpdateTrackTasks(ctx context.Context, trackID int64, taskIDs [
 	return nil
 }
 
-func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 int) error {
-	if pos1 == pos2 {
-		return nil
-	}
-	_, err := s.db.ExecContext(ctx, swapTasksTrackQuery, trackID, pos1, pos2)
-	if err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
-	}
-	return nil
-}
+// func (s *Storage) SwapTasksTrack(ctx context.Context, trackID int64, pos1, pos2 int) error {
+// 	if pos1 == pos2 {
+// 		return nil
+// 	}
+// 	_, err := s.db.ExecContext(ctx, swapTasksTrackQuery, trackID, pos1, pos2)
+// 	if err != nil {
+// 		return models.ErrDatabaseRequest.Wrap(err)
+// 	}
+// 	return nil
+// }
 
 // COURSE <=> TRACK
 
@@ -436,13 +436,13 @@ func (s *Storage) UpdateCourseTracks(ctx context.Context, trackID int64, taskIDs
 	return nil
 }
 
-func (s *Storage) SwapTracksCourse(ctx context.Context, courseID int64, pos1, pos2 int) error {
-	if pos1 == pos2 {
-		return nil
-	}
-	_, err := s.db.ExecContext(ctx, swapTracksCourseQuery, courseID, pos1, pos2)
-	if err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
-	}
-	return nil
-}
+// func (s *Storage) SwapTracksCourse(ctx context.Context, courseID int64, pos1, pos2 int) error {
+// 	if pos1 == pos2 {
+// 		return nil
+// 	}
+// 	_, err := s.db.ExecContext(ctx, swapTracksCourseQuery, courseID, pos1, pos2)
+// 	if err != nil {
+// 		return models.ErrDatabaseRequest.Wrap(err)
+// 	}
+// 	return nil
+// }

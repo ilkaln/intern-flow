@@ -16,13 +16,13 @@ func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword st
 	}
 
 	if users, err := e.store.GetUsersByUsername(ctx, user.Username); err != nil {
-		return models.ErrGetUserByUsername.Wrap(err)
+		return models.ErrDBGetUserByUsername.Wrap(err)
 	} else if len(users) > 0 {
 		return models.ErrUserDuplicateUsername
 	}
 
 	if users, err := e.store.GetUsersByEmail(ctx, user.Email); err != nil {
-		return models.ErrGetUserByEmail.Wrap(err)
+		return models.ErrDBGetUserByEmail.Wrap(err)
 	} else if len(users) > 0 {
 		return models.ErrUserDuplicateEmail
 	}
@@ -42,7 +42,7 @@ func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword st
 	user.RegTime = time.Now()
 
 	if err = e.store.AddUser(ctx, user); err != nil {
-		return models.ErrAddUser.Wrap(err)
+		return models.ErrDBAddUser.Wrap(err)
 	}
 
 	return nil
@@ -58,11 +58,11 @@ func (e *Engine) Login(ctx context.Context, identifier, rawPassword string) (str
 
 	usersByUsername, err := e.store.GetUsersByUsername(ctx, identifier)
 	if err != nil {
-		return "", models.ErrGetUserByUsername.Wrap(err)
+		return "", models.ErrDBGetUserByUsername.Wrap(err)
 	}
 	usersByEmail, err := e.store.GetUsersByEmail(ctx, identifier)
 	if err != nil {
-		return "", models.ErrGetUserByEmail.Wrap(err)
+		return "", models.ErrDBGetUserByEmail.Wrap(err)
 	}
 
 	foundUsers := append(usersByUsername, usersByEmail...)
@@ -115,7 +115,7 @@ func (e *Engine) GetUserProfile(ctx context.Context, token string, userID int64)
 
 	user, err := e.store.GetUserByID(ctx, userID)
 	if err != nil {
-		return nil, models.ErrGetUserByID.Wrap(err)
+		return nil, models.ErrDBGetUserByID.Wrap(err)
 	}
 
 	return user, nil
@@ -130,7 +130,7 @@ func (e *Engine) UpdateUserProfile(ctx context.Context, token string, new_user *
 
 	user, err := e.store.GetUserByID(ctx, userID)
 	if err != nil {
-		return models.ErrGetUserByID.Wrap(err)
+		return models.ErrDBGetUserByID.Wrap(err)
 	}
 
 	if err := ValidateUserFieldsWithoutPassword(user); err != nil {
@@ -139,7 +139,7 @@ func (e *Engine) UpdateUserProfile(ctx context.Context, token string, new_user *
 
 	if new_user.Username != user.Username {
 		if users, err := e.store.GetUsersByUsername(ctx, new_user.Username); err != nil {
-			return models.ErrGetUserByUsername.Wrap(err)
+			return models.ErrDBGetUserByUsername.Wrap(err)
 		} else if len(users) > 0 {
 			return models.ErrUserDuplicateUsername
 		}
@@ -147,7 +147,7 @@ func (e *Engine) UpdateUserProfile(ctx context.Context, token string, new_user *
 
 	if new_user.Email != user.Email {
 		if users, err := e.store.GetUsersByEmail(ctx, new_user.Email); err != nil {
-			return models.ErrGetUserByEmail.Wrap(err)
+			return models.ErrDBGetUserByEmail.Wrap(err)
 		} else if len(users) > 0 {
 			return models.ErrUserDuplicateEmail
 		}
@@ -158,7 +158,7 @@ func (e *Engine) UpdateUserProfile(ctx context.Context, token string, new_user *
 	new_user.RegTime = user.RegTime
 
 	if err := e.store.UpdateUser(ctx, new_user); err != nil {
-		return nil
+		return models.ErrDBUpdateUserProfile.Wrap(err)
 	}
 
 	return nil
@@ -173,7 +173,7 @@ func (e *Engine) UpdateUserPassword(ctx context.Context, token string, password,
 
 	user, err := e.store.GetUserByID(ctx, userID)
 	if err != nil {
-		return models.ErrGetUserByID.Wrap(err)
+		return models.ErrDBGetUserByID.Wrap(err)
 	}
 
 	if ok, err := crypto.ComparePasswordAndHash(password, user.PasswordHash); err != nil {
@@ -194,44 +194,33 @@ func (e *Engine) UpdateUserPassword(ctx context.Context, token string, password,
 	user.PasswordHash = hash
 
 	if err := e.store.UpdateUser(ctx, user); err != nil {
-		return nil
+		return models.ErrDBUpdateUserPassword.Wrap(err)
 	}
 
 	return nil
 }
 
-func (e *Engine) IsEnrollAsMentorSpectatorAdmin(ctx context.Context, userID, courseID int64) error {
-	if isMentor, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "mentor"); err != nil {
-		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
-	} else if !isMentor {
-		if isSpectator, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, "spectator"); err != nil {
-			return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as spectator")
-		} else if !isSpectator {
-			if creatorID, err := e.store.GetCourseCreator(ctx, courseID); err != nil {
-				return models.ErrGetCourseCreator.Wrap(err)
-			} else if creatorID.UserID != userID {
-				return models.ErrUserNotEnrolledAsIntern
-			}
-		}
-	}
-	return nil
-}
-
-func (e *Engine) GetCourseUsersByRole(ctx context.Context, token string, courseID int64, role models.RoleType) ([]models.User, error) {
+func (e *Engine) DeleteUser(ctx context.Context, token string, password string) error {
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
-		return nil, models.ErrInactiveSession.Wrap(err)
+		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if err := e.IsEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
-		return nil, err
-	}
-
-	users, err := e.store.GetCourseUsersByRole(ctx, courseID, role)
+	user, err := e.store.GetUserByID(ctx, userID)
 	if err != nil {
-		return nil, models.ErrGetCourseUsersByRole.Wrap(err)
+		return models.ErrDBGetUserByID.Wrap(err)
 	}
 
-	return users, nil
+	if ok, err := crypto.ComparePasswordAndHash(password, user.PasswordHash); err != nil {
+		return models.ErrComparePassword.Wrap(err)
+	} else if !ok {
+		return models.ErrWrongPassword
+	}
+
+	if err := e.store.DeleteUser(ctx, userID); err != nil {
+		return models.ErrDBDeleteUser.Wrap(err)
+	}
+
+	return nil
 }

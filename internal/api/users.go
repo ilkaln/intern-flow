@@ -6,6 +6,59 @@ import (
 	"net/http"
 )
 
+func (s *Server) RegisterHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var regReq models.RegUserReq
+	err := json.NewDecoder(r.Body).Decode(&regReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	user := models.User{
+		Name:     regReq.Name,
+		Surname:  regReq.Surname,
+		Username: regReq.Username,
+		Email:    regReq.Email,
+	}
+
+	err = s.engine.Register(r.Context(), &user, regReq.Password)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrFailedReg.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(models.RespSuccessReg)
+}
+
+func (s *Server) LoginHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var loginReq models.LoginUserReq
+	err := json.NewDecoder(r.Body).Decode(&loginReq)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	token, err := s.engine.Login(r.Context(), loginReq.Identifier, loginReq.Password)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrFailedLog.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.LoginUserResp{SessionToken: token})
+}
+
 func (s *Server) GetMyUserIDHeandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
@@ -111,71 +164,25 @@ func (s *Server) UpdateUserPasswordHeandler(w http.ResponseWriter, r *http.Reque
 	json.NewEncoder(w).Encode(models.UpdateUserResp{Message: models.MessageSucessUpdateUserData})
 }
 
-func (s *Server) GetCourseInternsHeandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) DeleteUserHeandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 
-	var getCourseInternsReq models.GetCourseUsersReq
-	err := json.NewDecoder(r.Body).Decode(&getCourseInternsReq)
+	var deleteUserReq models.DeleteUserReq
+	err := json.NewDecoder(r.Body).Decode(&deleteUserReq)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
 		return
 	}
 
-	users, err := s.engine.GetCourseUsersByRole(r.Context(), getCourseInternsReq.SessionToken, getCourseInternsReq.CourseID, models.RoleTypeIntern)
+	err = s.engine.DeleteUser(r.Context(), deleteUserReq.SessionToken, deleteUserReq.Password)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrGetCourseInterns.Wrap(err))
+		json.NewEncoder(w).Encode(models.ErrDeleteUser.Wrap(err))
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(models.GetCourseInternsResp{CourseID: getCourseInternsReq.CourseID, Users: users})
-}
-
-func (s *Server) GetCourseMentorsHeandler(w http.ResponseWriter, r *http.Request) {
-
-	w.Header().Set("Content-Type", "application/json")
-
-	var getCourseMentorsReq models.GetCourseUsersReq
-	err := json.NewDecoder(r.Body).Decode(&getCourseMentorsReq)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
-		return
-	}
-
-	mentors, err := s.engine.GetCourseUsersByRole(r.Context(), getCourseMentorsReq.SessionToken, getCourseMentorsReq.CourseID, models.RoleTypeMentor)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrGetCourseMentors.Wrap(err))
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(models.GetCourseMentorsResp{CourseID: getCourseMentorsReq.CourseID, Mentors: mentors})
-}
-
-func (s *Server) GetCourseSpectatorsHeandler(w http.ResponseWriter, r *http.Request) {
-
-	w.Header().Set("Content-Type", "application/json")
-
-	var getCourseSpectatorsReq models.GetCourseUsersReq
-	err := json.NewDecoder(r.Body).Decode(&getCourseSpectatorsReq)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
-		return
-	}
-
-	spectators, err := s.engine.GetCourseUsersByRole(r.Context(), getCourseSpectatorsReq.SessionToken, getCourseSpectatorsReq.CourseID, models.RoleTypeSpectator)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrGetCourseSpectators.Wrap(err))
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(models.GetCourseSpectatorsResp{CourseID: getCourseSpectatorsReq.CourseID, Spectators: spectators})
+	json.NewEncoder(w).Encode(models.DeleteUserResp{Message: models.MessageSucessDeleteUser})
 }
