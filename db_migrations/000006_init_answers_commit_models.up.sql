@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS answers (
     course_id BIGINT REFERENCES courses(course_id) ON DELETE CASCADE,
     status answer_status_enum NOT NULL DEFAULT 'not_started',
     is_correct is_correct_enum NOT NULL  DEFAULT 'indefinite',
-    got_answer JSONB NOT NULL,
+    got_answer JSONB,
+    started_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, task_id, course_id)
 );
@@ -32,8 +33,8 @@ CREATE TABLE IF NOT EXISTS answer_history (
     author_id BIGINT REFERENCES users(user_id) ON DELETE SET NULL, 
     status answer_status_enum NOT NULL DEFAULT 'not_started',
     is_correct is_correct_enum NOT NULL  DEFAULT 'indefinite',
-    got_answer JSONB NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    got_answer JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_answers_user_course_status ON answers(user_id, course_id, status);

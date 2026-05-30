@@ -448,3 +448,18 @@ var (
 	MessageSucessSaveDeadlines   string = "Дедлайны успешно сохранены!"
 	MessageSucessRemoveDeadlines string = "Дедлайны успешно удалены!"
 )
+
+type GetDeadlinesReq struct {
+	SessionToken string  `json:"session_token"`
+	CourseID     int64   `json:"course_id"`
+	TaskIDs      []int64 `json:"task_ids"`
+}
+
+type GetCourseDeadlinesReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+}
+
+type GetDeadlinesResp struct {
+	Deadlines []TaskDeadline `json:"deadlines"`
+}

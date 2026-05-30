@@ -99,6 +99,14 @@ var (
 	}
 )
 
+// ANSWERS
+
+var (
+	ErrCheckAndExpireAnswer = &AppError{
+		Code: "failed to check and expire answer",
+	}
+)
+
 // DEADLINES
 
 var (

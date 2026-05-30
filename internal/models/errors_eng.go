@@ -303,11 +303,21 @@ var (
 	}
 )
 
+var (
+	ErrDBCheckAllTasksBelongToCourse = &AppError{
+		Code: "failed to check all task to belong to course in database",
+	}
+)
+
 // EDU-USERS
 
 var (
 	ErrUserNotEnrolledAsIntern = &AppError{
 		Code:    "user_not_enrolled_as_intern",
+		Message: "Пользователь не прикреплен к курсу",
+	}
+	ErrUserNotEnrolled = &AppError{
+		Code:    "user_not_enrolled_in_course",
 		Message: "Пользователь не прикреплен к курсу",
 	}
 )
@@ -425,10 +435,13 @@ var (
 )
 
 var (
-	ErrGetAnsStatus = &AppError{
+	ErrDBGetAnsState = &AppError{
 		Code: "failed to get answer status",
 	}
-	ErrSaveAnswer = &AppError{
+	ErrDBSaveBeginAnswer = &AppError{
+		Code: "failed to save user answer begining",
+	}
+	ErrDBSaveAnswer = &AppError{
 		Code: "failed to save user answer",
 	}
 	ErrDuplicateAnsSubmit = &AppError{
@@ -436,6 +449,21 @@ var (
 	}
 	ErrUnknownTaskType = &AppError{
 		Code: "unknown task type",
+	}
+)
+
+var (
+	ErrTaskAlreadySubmited = &AppError{
+		Code: "task already submited",
+	}
+	ErrDeadlinePassed = &AppError{
+		Code: "deadline has already passed",
+	}
+	ErrTaskUnderReview = &AppError{
+		Code: "task is under review",
+	}
+	ErrTaskNotStarted = &AppError{
+		Code: "task did not started",
 	}
 )
 
@@ -453,5 +481,11 @@ var (
 	}
 	ErrDBHasDeadlines = &AppError{
 		Code: "failed to check deadline existence in database",
+	}
+	ErrDBGetDeadlines = &AppError{
+		Code: "failed to get deadlines from database",
+	}
+	ErrDBGetDeadlinesByCourseID = &AppError{
+		Code: "failed to get deadlines by course id from database",
 	}
 )

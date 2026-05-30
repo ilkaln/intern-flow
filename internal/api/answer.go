@@ -6,6 +6,28 @@ import (
 	"net/http"
 )
 
+func (s *Server) BeginTaskAnswerHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.BeginTaskReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	taskData, err := s.engine.BeginTaskAnswer(r.Context(), req.SessionToken, req.CourseID, req.TaskID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrSaveBeginTask.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.BeginTaskResp{TaskData: taskData})
+}
+
 func (s *Server) SubmitTaskAnswerHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")

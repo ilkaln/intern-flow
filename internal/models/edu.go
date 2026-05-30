@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"database/sql"
+	"time"
+)
 
 type TaskType string
 
@@ -46,6 +49,27 @@ type TaskInfo struct {
 	Type         TaskType      `json:"type"`
 	TimeLimit    time.Duration `json:"time_limit"`
 	CreationTime time.Time     `json:"creation_time"`
+}
+
+type TaskData struct {
+	TaskID      int64         `json:"task_id"`
+	Name        string        `json:"name"`
+	Description string        `json:"description"`
+	Type        TaskType      `json:"type"`
+	TimeLimit   time.Duration `json:"time_limit"`
+	BeginAt     time.Time     `json:"begin_at"`
+	Title       string        `json:"title"`
+	Content     string        `json:"content"`
+	Condition   string        `json:"condition"`
+	Variants    []string      `json:"variants"`
+	Attachments []Attachment  `json:"attachments"`
+}
+
+type TaskState struct {
+	Status    AnswerStatus
+	StartedAt sql.NullTime
+	UpdatedAt time.Time
+	Deadline  sql.NullTime
 }
 
 type Track struct {
@@ -114,4 +138,11 @@ type CourseProgress struct {
 	Title                    string  `json:"title"`
 	ShortDescription         string  `json:"short_description"`
 	CoursePercentageProgress float64 `json:"course_percentage_progress"`
+}
+
+// DEADLINES
+
+type TaskDeadline struct {
+	TaskID   int64     `json:"task_id"`
+	Deadline time.Time `json:"deadline"`
 }

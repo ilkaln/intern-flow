@@ -265,6 +265,12 @@ var (
 	ErrSubmitTaskAnswer = &AppError{
 		Code: "failed to submit task answer",
 	}
+	ErrSaveTaskAnswer = &AppError{
+		Code: "failed to save task answer",
+	}
+	ErrSaveBeginTask = &AppError{
+		Code: "failed to save task begin",
+	}
 )
 
 // DEADLINES
@@ -278,5 +284,11 @@ var (
 	}
 	ErrRemoveDeadlines = &AppError{
 		Code: "failed to reamove deadlines",
+	}
+	ErrGetDeadlines = &AppError{
+		Code: "failed to get deadlines",
+	}
+	ErrGetCourseDeadlines = &AppError{
+		Code: "failed to get course deadlines",
 	}
 )

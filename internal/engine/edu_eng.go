@@ -510,7 +510,7 @@ func (e *Engine) AddDeadlines(ctx context.Context, token string, courseID int64,
 	}
 
 	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, taskIDs); err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
+		return models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
 	} else if !ok {
 		return models.ErrTaskNotBelongToCourse
 	}
@@ -550,7 +550,7 @@ func (e *Engine) UpdateDeadlines(ctx context.Context, token string, courseID int
 	}
 
 	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, taskIDs); err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
+		return models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
 	} else if !ok {
 		return models.ErrTaskNotBelongToCourse
 	}
@@ -588,7 +588,7 @@ func (e *Engine) DeleteDeadlines(ctx context.Context, token string, courseID int
 	}
 
 	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, taskIDs); err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
+		return models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
 	} else if !ok {
 		return models.ErrTaskNotBelongToCourse
 	}
@@ -608,7 +608,7 @@ func (e *Engine) HasDeadline(ctx context.Context, token string, courseID, taskID
 	}
 
 	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, []int64{taskID}); err != nil {
-		return false, models.ErrDatabaseRequest.Wrap(err)
+		return false, models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
 	} else if !ok {
 		return false, models.ErrTaskNotBelongToCourse
 	}
@@ -619,4 +619,62 @@ func (e *Engine) HasDeadline(ctx context.Context, token string, courseID, taskID
 	}
 
 	return exists, nil
+}
+
+func (e *Engine) GetDeadlines(ctx context.Context, token string, courseID int64, taskIDs []int64) ([]models.TaskDeadline, error) {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeIntern); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
+	} else if !ok {
+		if err := e.isEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
+			return nil, err
+		}
+		return nil, models.ErrUserNotEnrolled
+	}
+
+	if len(taskIDs) == 0 {
+		return make([]models.TaskDeadline, 0), nil
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, taskIDs); err != nil {
+		return nil, models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
+	} else if !ok {
+		return nil, models.ErrTaskNotBelongToCourse
+	}
+
+	deadlines, err := e.store.GetDeadlines(ctx, courseID, taskIDs)
+	if err != nil {
+		return nil, models.ErrDBGetDeadlines.Wrap(err)
+	}
+
+	return deadlines, nil
+}
+
+func (e *Engine) GetCourseDeadlines(ctx context.Context, token string, courseID int64) ([]models.TaskDeadline, error) {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeIntern); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
+	} else if !ok {
+		if err := e.isEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
+			return nil, err
+		}
+		return nil, models.ErrUserNotEnrolled
+	}
+
+	deadlines, err := e.store.GetDeadlinesByCourseID(ctx, courseID)
+	if err != nil {
+		return nil, models.ErrDBGetDeadlinesByCourseID.Wrap(err)
+	}
+
+	return deadlines, nil
 }

@@ -137,6 +137,8 @@ const (
 	// 	WHERE course_id = $1 AND position IN ($2, $3);
 	// `
 
+	// DEADLINES
+
 	addDeadlinesQuery string = `
 		INSERT INTO deadlines (course_id, task_id, deadline)
 		SELECT $1, unnested.task_id, unnested.deadline
@@ -163,6 +165,20 @@ const (
 			FROM deadlines 
 			WHERE course_id = $1 AND task_id = $2
 		);
+	`
+
+	getDeadlinesQuery string = `
+		SELECT task_id, deadline
+		FROM deadlines
+		WHERE course_id = $1 AND task_id = ANY($2::BIGINT[])
+		ORDER BY task_id ASC;
+	`
+
+	getDeadlinesByCourseIDQuery string = `
+		SELECT task_id, deadline
+		FROM deadlines
+		WHERE course_id = $1
+		ORDER BY task_id ASC;
 	`
 )
 
@@ -552,4 +568,68 @@ func (s *Storage) HasDeadline(ctx context.Context, courseID, taskID int64) (bool
 	}
 
 	return exists, nil
+}
+
+func (s *Storage) GetDeadlines(ctx context.Context, courseID int64, taskIDs []int64) ([]models.TaskDeadline, error) {
+	if len(taskIDs) == 0 {
+		return make([]models.TaskDeadline, 0), nil
+	}
+
+	rows, err := s.db.QueryContext(ctx, getDeadlinesQuery, courseID, pq.Array(taskIDs))
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	deadlines := make([]models.TaskDeadline, 0)
+
+	for rows.Next() {
+		var td models.TaskDeadline
+
+		err := rows.Scan(
+			&td.TaskID,
+			&td.Deadline,
+		)
+		if err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+
+		deadlines = append(deadlines, td)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return deadlines, nil
+}
+
+func (s *Storage) GetDeadlinesByCourseID(ctx context.Context, courseID int64) ([]models.TaskDeadline, error) {
+	rows, err := s.db.QueryContext(ctx, getDeadlinesByCourseIDQuery, courseID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	deadlines := make([]models.TaskDeadline, 0)
+
+	for rows.Next() {
+		var td models.TaskDeadline
+
+		err := rows.Scan(
+			&td.TaskID,
+			&td.Deadline,
+		)
+		if err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+
+		deadlines = append(deadlines, td)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return deadlines, nil
 }
