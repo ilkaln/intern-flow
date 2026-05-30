@@ -258,3 +258,11 @@ var (
 		Code: "failed to delete user",
 	}
 )
+
+// ANSWERS
+
+var (
+	ErrSubmitTaskAnswer = &AppError{
+		Code: "failed to submit task answer",
+	}
+)

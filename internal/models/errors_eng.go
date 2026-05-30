@@ -408,3 +408,33 @@ var (
 		Code: "failed to get track's tasks with statistic",
 	}
 )
+
+// ANSWERS
+
+var (
+	ErrMismatchedAnsType = &AppError{
+		Code: "mismatched answer type for task type",
+	}
+	ErrAnswerData = &AppError{
+		Code: "task with invalid answer data",
+	}
+	ErrUnrealAnswer = &AppError{
+		Code:    "got unreal answer",
+		Message: "невозможный ответ: индекс ответа вне допустимого диапазона",
+	}
+)
+
+var (
+	ErrGetAnsStatus = &AppError{
+		Code: "failed to get answer status",
+	}
+	ErrSaveAnswer = &AppError{
+		Code: "failed to save user answer",
+	}
+	ErrDuplicateAnsSubmit = &AppError{
+		Code: "task is already competed",
+	}
+	ErrUnknownTaskType = &AppError{
+		Code: "unknown task type",
+	}
+)

@@ -12,8 +12,9 @@ const (
 )
 
 type QuizOptions struct {
-	Variants []string `json:"variants"`
-	Correct  []int    `json:"correct"`
+	Variants    []string `json:"variants"`
+	CorrectIdxs []int    `json:"correct_indexes,omitempty"`
+	CorrectStr  string   `json:"correct_string,omitempty"`
 }
 
 type Attachment struct {
