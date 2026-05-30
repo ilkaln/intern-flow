@@ -2,8 +2,11 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"intern-flow/internal/models"
 	"log"
+
 	"time"
 )
 
@@ -50,6 +53,12 @@ func (e *Engine) BeginTaskAnswer(ctx context.Context, token string, courseID, ta
 		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
 	} else if !ok {
 		return nil, models.ErrUserNotEnrolled
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, []int64{taskID}); err != nil {
+		return nil, models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
+	} else if !ok {
+		return nil, models.ErrTaskNotBelongToCourse
 	}
 
 	task, err := e.store.GetTaskByID(ctx, taskID)
@@ -131,6 +140,12 @@ func (e *Engine) SubmitTaskAnswer(ctx context.Context, token string, courseID, t
 		return "", models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
 	} else if !ok {
 		return "", models.ErrUserNotEnrolled
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, []int64{taskID}); err != nil {
+		return "", models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
+	} else if !ok {
+		return "", models.ErrTaskNotBelongToCourse
 	}
 
 	task, err := e.store.GetTaskByID(ctx, taskID)
@@ -262,3 +277,105 @@ func (e *Engine) SubmitTaskAnswer(ctx context.Context, token string, courseID, t
 		return "", models.ErrUnknownTaskType
 	}
 }
+
+func (e *Engine) GetLastTaskAnswer(ctx context.Context, token string, courseID, taskID int64) (*models.AnswerInfo, error) {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeIntern); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
+	} else if !ok {
+		return nil, models.ErrUserNotEnrolled
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, []int64{taskID}); err != nil {
+		return nil, models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
+	} else if !ok {
+		return nil, models.ErrTaskNotBelongToCourse
+	}
+
+	task, err := e.store.GetTaskByID(ctx, taskID)
+	if err != nil {
+		return nil, models.ErrGetTaskByID.Wrap(err)
+	}
+
+	dbAns, err := e.store.GetLastAnswer(ctx, userID, taskID, courseID, string(task.Type), task.TimeLimit)
+	if err != nil {
+		if errors.Is(err, models.ErrObjectNotFound) {
+			return &models.AnswerInfo{
+				UserID:    userID,
+				Type:      task.Type,
+				Status:    models.AnsStatusNotStarted,
+				IsCorrect: models.IndefiniteAns,
+				ParsedAns: nil,
+				TrueAns:   nil,
+				StartedAt: nil,
+				UpdatedAt: time.Now(),
+			}, nil
+		}
+		return nil, models.ErrDBGetLastAnswer.Wrap(err)
+	}
+
+	var parsedAnswer interface{}
+	var trueAnswer interface{} = nil
+	if dbAns.Status == models.AnsStatusCompleted {
+		if task.Type == models.TaskTypeShortAnswer {
+			trueAnswer = task.AnswerData.CorrectStr
+		} else if task.Type != models.TaskTypeLongAnswer {
+			trueAnswer = task.AnswerData.CorrectIdxs
+		}
+	}
+
+	if len(dbAns.GotAnswer) > 0 && string(dbAns.GotAnswer) != "null" {
+		switch task.Type {
+		case models.TaskTypeQuiz:
+			var ans models.QuizAnswer
+			if err := json.Unmarshal(dbAns.GotAnswer, &ans); err != nil {
+				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "quiz answer")
+			}
+			parsedAnswer = ans
+
+		case models.TaskTypeMultiQuiz:
+			var ans models.MultiQuizAnswer
+			if err := json.Unmarshal(dbAns.GotAnswer, &ans); err != nil {
+				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "multiquiz answer")
+			}
+			parsedAnswer = ans
+
+		case models.TaskTypeShortAnswer:
+			var ans models.ShortTextAnswer
+			if err := json.Unmarshal(dbAns.GotAnswer, &ans); err != nil {
+				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "sort answer")
+			}
+			parsedAnswer = ans
+
+		case models.TaskTypeLongAnswer:
+			var ans models.LongTextAnswer
+			if err := json.Unmarshal(dbAns.GotAnswer, &ans); err != nil {
+				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "long answer")
+			}
+			parsedAnswer = ans
+
+		default:
+			return nil, models.ErrUnknownTaskType
+		}
+	}
+
+	return &models.AnswerInfo{
+		UserID:    userID,
+		Type:      task.Type,
+		Status:    dbAns.Status,
+		IsCorrect: dbAns.IsCorrect,
+		ParsedAns: parsedAnswer,
+		TrueAns:   trueAnswer,
+		StartedAt: dbAns.StartedAt,
+		UpdatedAt: dbAns.UpdatedAt,
+	}, nil
+}
+
+// ЗАПРОС ПРОСМОТРА ПОСЛЕДНЕГО ОТПРАВЛЕННОГО ОТВЕТА НАСТАВНИКОМ, ЕСЛИ СООТВЕТСТВУЕТ СТАТУС
+// ЗАПРОС ПРОСМОТРА ВСЕХ ДОСТУПНЫХ ДЛЯ ПРОВЕРКИ НАСТАВНИКОМ ЗАДАЧЬ
+// ЗАПРОС ОЦЕНИВАНИЯ ЗАДАЧИ НАСТАВНИКОМ (ОПИСАНИЕ ДОРАБОТОК ТЕКСТОМ, ПРИКРЕПЛЕННЫЕ ФАЙЛЫ, СТАТУС NEED / COMPLETED И ПРАВИЛЬНОСТЬ)

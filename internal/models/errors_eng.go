@@ -467,6 +467,12 @@ var (
 	}
 )
 
+var (
+	ErrDBGetLastAnswer = &AppError{
+		Code: "failed to get last task answer",
+	}
+)
+
 // DEADLINES
 
 var (

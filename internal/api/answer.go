@@ -95,3 +95,36 @@ func (s *Server) SubmitTaskAnswerHandler(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(models.SubmitTaskResp{Result: result})
 }
+
+func (s *Server) GetLastTaskAnswerHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetLastAnswerReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	ansInfo, err := s.engine.GetLastTaskAnswer(r.Context(), req.SessionToken, req.CourseID, req.TaskID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetLastAnswer.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetLastAnswerResp{
+		UserID:    ansInfo.UserID,
+		TaskID:    req.TaskID,
+		CourseID:  req.CourseID,
+		Type:      ansInfo.Type,
+		Status:    ansInfo.Status,
+		IsCorrect: ansInfo.IsCorrect,
+		ParsedAns: ansInfo.ParsedAns,
+		TrueAns:   ansInfo.TrueAns,
+		StartedAt: ansInfo.StartedAt,
+		UpdatedAt: ansInfo.UpdatedAt,
+	})
+}

@@ -273,6 +273,12 @@ var (
 	}
 )
 
+var (
+	ErrGetLastAnswer = &AppError{
+		Code: "failed to get task last answer",
+	}
+)
+
 // DEADLINES
 
 var (

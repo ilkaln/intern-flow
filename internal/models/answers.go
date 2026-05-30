@@ -2,6 +2,7 @@ package models
 
 import (
 	"encoding/json"
+	"time"
 )
 
 type AnswerStatus string
@@ -32,6 +33,30 @@ type LongTextAnswer struct {
 	FilesIDs []int64
 }
 
+type DBAnswer struct {
+	UserID    int64
+	TaskID    int64
+	CourseID  int64
+	Status    AnswerStatus
+	IsCorrect CorrectAnsStatus
+	GotAnswer []byte
+	StartedAt *time.Time
+	UpdatedAt time.Time
+}
+
+type AnswerInfo struct {
+	UserID    int64            `json:"user_id"`
+	Type      TaskType         `json:"task_type"`
+	Status    AnswerStatus     `json:"status"`
+	IsCorrect CorrectAnsStatus `json:"is_correct"`
+	ParsedAns interface{}      `json:"user_answer"`
+	TrueAns   interface{}      `json:"true_answer,omitempty"`
+	StartedAt *time.Time       `json:"started_at,omitempty"`
+	UpdatedAt time.Time        `json:"updated_at"`
+}
+
+// API
+
 type SubmitTaskReq struct {
 	SessionToken      string          `json:"session_token"`
 	CourseID          int64           `json:"course_ID"`
@@ -53,4 +78,29 @@ type BeginTaskReq struct {
 
 type BeginTaskResp struct {
 	TaskData *TaskData `json:"task_data"`
+}
+
+type GetLastAnswerReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_ID"`
+	TaskID       int64  `json:"task_ID"`
+}
+
+type GetLastAnswerResp struct {
+	UserID    int64            `json:"user_id"`
+	TaskID    int64            `json:"task_id"`
+	Type      TaskType         `json:"task_type"`
+	CourseID  int64            `json:"course_id"`
+	Status    AnswerStatus     `json:"status"`
+	IsCorrect CorrectAnsStatus `json:"is_correct"`
+	ParsedAns interface{}      `json:"user_answer"`
+	TrueAns   interface{}      `json:"true_answer,omitempty"`
+	StartedAt *time.Time       `json:"started_at,omitempty"`
+	UpdatedAt time.Time        `json:"updated_at"`
+}
+
+type GetTrueAnswerReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_ID"`
+	TaskID       int64  `json:"task_ID"`
 }

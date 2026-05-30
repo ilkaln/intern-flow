@@ -41,6 +41,9 @@ var (
 	ErrRowsIteration = &AppError{
 		Code: "rows iteration error",
 	}
+	ErrObjectNotFound = &AppError{
+		Code: "object did not find",
+	}
 )
 
 var (

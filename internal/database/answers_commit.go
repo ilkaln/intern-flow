@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"intern-flow/internal/models"
 	"time"
 )
@@ -71,6 +72,12 @@ const (
             started_at = COALESCE(answers.started_at, EXCLUDED.started_at),
             updated_at = EXCLUDED.updated_at;
     `
+
+	getLastAnswerQuery string = `
+		SELECT user_id, task_id, course_id, status, is_correct, got_answer, started_at, updated_at
+		FROM answers
+		WHERE user_id = $1 AND task_id = $2 AND course_id = $3;
+	`
 )
 
 func (s *Storage) checkAndExpire(ctx context.Context, userID, taskID, courseID int64, taskType string, limit time.Duration) error {
@@ -162,4 +169,30 @@ func (s *Storage) SaveAnswer(ctx context.Context, userID, taskID, courseID int64
 	}
 
 	return nil
+}
+
+func (s *Storage) GetLastAnswer(ctx context.Context, userID, taskID, courseID int64, taskType string, limit time.Duration) (*models.DBAnswer, error) {
+	if err := s.checkAndExpire(ctx, userID, taskID, courseID, taskType, limit); err != nil {
+		return nil, err
+	}
+	var ans models.DBAnswer
+
+	err := s.db.QueryRowContext(ctx, getLastAnswerQuery, userID, taskID, courseID).Scan(
+		&ans.UserID,
+		&ans.TaskID,
+		&ans.CourseID,
+		&ans.Status,
+		&ans.IsCorrect,
+		&ans.GotAnswer,
+		&ans.StartedAt,
+		&ans.UpdatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, models.ErrObjectNotFound
+		}
+		return nil, models.ErrScanObject.Wrap(err)
+	}
+
+	return &ans, nil
 }
