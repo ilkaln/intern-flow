@@ -5,9 +5,18 @@ import (
 	"database/sql"
 	"errors"
 	"intern-flow/internal/models"
+	"time"
+
+	"github.com/lib/pq"
 )
 
 const (
+	areAllTasksBelongToCourseQuery string = `
+		SELECT COUNT(DISTINCT tt.task_id)
+		FROM track_tasks tt
+		JOIN courses c ON c.track_id = tt.track_id -- предполагаем такую связь трека и курса
+		WHERE c.course_id = $1 AND tt.task_id = ANY($2::BIGINT[]);
+	`
 	// addTaskToTrackQuery string = `
 	// 	INSERT INTO tasks_track (track_id, task_id, position)
 	// 	VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM tasks_track WHERE track_id = $1), -1) + 1);
@@ -59,15 +68,15 @@ const (
 	`
 
 	// swapTasksTrackQuery string = `
-	// 	UPDATE tasks_track 
-	// 	SET position = CASE 
-	// 		WHEN position = $2 THEN $3 
-	// 		WHEN position = $3 THEN $2 
+	// 	UPDATE tasks_track
+	// 	SET position = CASE
+	// 		WHEN position = $2 THEN $3
+	// 		WHEN position = $3 THEN $2
 	// 	END
 	// 	WHERE track_id = $1 AND position IN ($2, $3);
 	// `
 
-// COURSE <=> TRACK
+	// COURSE <=> TRACK
 
 	// addTrackToCourseQuery string = `
 	// 	INSERT INTO tracks_course (course_id, track_id, position)
@@ -120,14 +129,52 @@ const (
 	`
 
 	// swapTracksCourseQuery string = `
-	// 	UPDATE tracks_course 
-	// 	SET position = CASE 
-	// 		WHEN position = $2 THEN $3 
-	// 		WHEN position = $3 THEN $2 
+	// 	UPDATE tracks_course
+	// 	SET position = CASE
+	// 		WHEN position = $2 THEN $3
+	// 		WHEN position = $3 THEN $2
 	// 	END
 	// 	WHERE course_id = $1 AND position IN ($2, $3);
 	// `
+
+	addDeadlinesQuery string = `
+		INSERT INTO deadlines (course_id, task_id, deadline)
+		SELECT $1, unnested.task_id, unnested.deadline
+		FROM UNNEST($2::BIGINT[], $3::TIMESTAMPTZ[]) AS unnested(task_id, deadline)
+		ON CONFLICT (course_id, task_id) 
+		DO UPDATE SET deadline = EXCLUDED.deadline;
+	`
+
+	updateDeadlinesQuery string = `
+		UPDATE deadlines AS d
+		SET deadline = unnested.deadline
+		FROM UNNEST($2::BIGINT[], $3::TIMESTAMPTZ[]) AS unnested(task_id, deadline)
+		WHERE d.course_id = $1 AND d.task_id = unnested.task_id;
+	`
+
+	removeDeadlinesQuery string = `
+		DELETE FROM deadlines
+		WHERE course_id = $1 AND task_id = ANY($2::BIGINT[]);
+	`
+
+	hasDeadlineQuery string = `
+		SELECT EXISTS (
+			SELECT 1 
+			FROM deadlines 
+			WHERE course_id = $1 AND task_id = $2
+		);
+	`
 )
+
+func (s *Storage) AreAllTasksBelongToCourse(ctx context.Context, courseID int64, taskIDs []int64) (bool, error) {
+	var count int
+	err := s.db.QueryRowContext(ctx, areAllTasksBelongToCourseQuery, courseID, pq.Array(taskIDs)).Scan(&count)
+	if err != nil {
+		return false, models.ErrScanObject.Wrap(err)
+	}
+
+	return count == len(taskIDs), nil
+}
 
 // TRACK <=> TASK
 
@@ -446,3 +493,63 @@ func (s *Storage) UpdateCourseTracks(ctx context.Context, trackID int64, taskIDs
 // 	}
 // 	return nil
 // }
+
+// COURSE <=> TASK (DEADLINES)
+
+func (s *Storage) AddDeadlines(ctx context.Context, courseID int64, taskIDs []int64, deadlines []time.Time) error {
+	if len(taskIDs) != len(deadlines) {
+		return models.ErrMismatchedSliceLength
+	}
+
+	if len(taskIDs) == 0 {
+		return nil
+	}
+
+	_, err := s.db.ExecContext(ctx, addDeadlinesQuery, courseID, pq.Array(taskIDs), pq.Array(deadlines))
+	if err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+
+	return nil
+}
+
+func (s *Storage) UpdateDeadlines(ctx context.Context, courseID int64, taskIDs []int64, newDeadlines []time.Time) error {
+	if len(taskIDs) != len(newDeadlines) {
+		return models.ErrMismatchedSliceLength
+	}
+
+	if len(taskIDs) == 0 {
+		return nil
+	}
+
+	_, err := s.db.ExecContext(ctx, updateDeadlinesQuery, courseID, pq.Array(taskIDs), pq.Array(newDeadlines))
+	if err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+
+	return nil
+}
+
+func (s *Storage) RemoveDeadlines(ctx context.Context, courseID int64, taskIDs []int64) error {
+	if len(taskIDs) == 0 {
+		return nil
+	}
+
+	_, err := s.db.ExecContext(ctx, removeDeadlinesQuery, courseID, pq.Array(taskIDs))
+	if err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+
+	return nil
+}
+
+func (s *Storage) HasDeadline(ctx context.Context, courseID, taskID int64) (bool, error) {
+	var exists bool
+
+	err := s.db.QueryRowContext(ctx, hasDeadlineQuery, courseID, taskID).Scan(&exists)
+	if err != nil {
+		return false, models.ErrScanObject.Wrap(err)
+	}
+
+	return exists, nil
+}

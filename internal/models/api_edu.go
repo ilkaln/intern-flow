@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 // EDU MODELS
 
 type CreateTaskReq struct {
@@ -422,3 +424,27 @@ type GetCourseSpectatorsResp struct {
 	CourseID   int64  `json:"course_id"`
 	Spectators []User `json:"spectstors"`
 }
+
+// DEADLINES
+
+type SaveDeadlinesReq struct {
+	SessionToken string      `json:"session_token"`
+	CourseID     int64       `json:"course_id"`
+	TaskIDs      []int64     `json:"task_ids"`
+	Deadlines    []time.Time `json:"deadlines"`
+}
+
+type RemoveDeadlinesReq struct {
+	SessionToken string  `json:"session_token"`
+	CourseID     int64   `json:"course_id"`
+	TaskIDs      []int64 `json:"task_ids"`
+}
+
+type ChangeDeadlinesResp struct {
+	Message string `json:"message"`
+}
+
+var (
+	MessageSucessSaveDeadlines   string = "Дедлайны успешно сохранены!"
+	MessageSucessRemoveDeadlines string = "Дедлайны успешно удалены!"
+)

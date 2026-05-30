@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"intern-flow/internal/models"
 	"math"
 	"time"
@@ -90,10 +91,11 @@ const (
 			WHERE a.course_id = $1 AND a.status = 'completed'
 			GROUP BY a.task_id
 		)
-		SELECT t.task_id, t.name, t.description, t.type, t.time_limit, COALESCE(tc.completed_count, 0)::BIGINT AS completed_count, COALESCE(si.active_count, 0)::BIGINT AS total_active_interns
+		SELECT t.task_id, t.name, t.description, t.type, t.time_limit, COALESCE(tc.completed_count, 0)::BIGINT AS completed_count, COALESCE(si.active_count, 0)::BIGINT AS total_active_interns, d.deadline
 		FROM track_tasks tt
 		JOIN tasks t ON tt.task_id = t.task_id
 		LEFT JOIN task_completions tc ON t.task_id = tc.task_id
+		LEFT JOIN deadlines d ON t.task_id = d.task_id AND d.course_id = $1
 		CROSS JOIN started_interns si
 		WHERE tt.track_id = $2
 		ORDER BY tt.position ASC;
@@ -271,12 +273,15 @@ func (s *Storage) GetTrackTasksStatsProgress(ctx context.Context, courseID, trac
 	}
 	defer rows.Close()
 
-	var tasks []models.TaskStatsProgress
+	tasks := make([]models.TaskStatsProgress, 0)
 
 	for rows.Next() {
-		var tsp models.TaskStatsProgress
-		var completedCount, totalActiveInterns int
-		var limitNanoseconds int64
+		var (
+			tsp                                models.TaskStatsProgress
+			completedCount, totalActiveInterns int
+			limitNanoseconds                   int64
+			deadlineNull                       sql.NullTime
+		)
 
 		err := rows.Scan(
 			&tsp.TaskID,
@@ -286,12 +291,17 @@ func (s *Storage) GetTrackTasksStatsProgress(ctx context.Context, courseID, trac
 			&limitNanoseconds,
 			&completedCount,
 			&totalActiveInterns,
+			&deadlineNull,
 		)
 		if err != nil {
 			return nil, models.ErrScanObject.Wrap(err)
 		}
 
 		tsp.TimeLimit = time.Duration(limitNanoseconds)
+
+		if deadlineNull.Valid {
+			tsp.Deadline = deadlineNull.Time
+		}
 
 		if totalActiveInterns > 0 {
 			rawPercent := (float64(completedCount) / float64(totalActiveInterns)) * 100

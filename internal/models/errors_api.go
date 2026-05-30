@@ -266,3 +266,17 @@ var (
 		Code: "failed to submit task answer",
 	}
 )
+
+// DEADLINES
+
+var (
+	ErrAddDeadlines = &AppError{
+		Code: "failed to add deadlines",
+	}
+	ErrUpdateDeadlines = &AppError{
+		Code: "failed to update deadlines",
+	}
+	ErrRemoveDeadlines = &AppError{
+		Code: "failed to reamove deadlines",
+	}
+)

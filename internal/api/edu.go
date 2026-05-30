@@ -630,3 +630,69 @@ func (s *Server) RemoveTrackFromCourseByPositionHandler(w http.ResponseWriter, r
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(models.RemoveResponse{Message: "Трек успешно откреплен от курса по позиции"})
 }
+
+// DEADLINES
+
+func (s *Server) AddDeadlinesHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.SaveDeadlinesReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.AddDeadlines(r.Context(), req.SessionToken, req.CourseID, req.TaskIDs, req.Deadlines)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrAddDeadlines.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.ChangeDeadlinesResp{Message: models.MessageSucessSaveDeadlines})
+}
+
+func (s *Server) UpdateDeadlinesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.SaveDeadlinesReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.UpdateDeadlines(r.Context(), req.SessionToken, req.CourseID, req.TaskIDs, req.Deadlines)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrUpdateDeadlines.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.ChangeDeadlinesResp{Message: models.MessageSucessSaveDeadlines})
+}
+
+func (s *Server) DeleteDeadlinesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.RemoveDeadlinesReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	err := s.engine.DeleteDeadlines(r.Context(), req.SessionToken, req.CourseID, req.TaskIDs)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrRemoveDeadlines.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.ChangeDeadlinesResp{Message: models.MessageSucessRemoveDeadlines})
+}

@@ -438,3 +438,20 @@ var (
 		Code: "unknown task type",
 	}
 )
+
+// DEADLINES
+
+var (
+	ErrDBAddDeadlines = &AppError{
+		Code: "failed to add deadline(s) to database",
+	}
+	ErrDBUpdateDeadlines = &AppError{
+		Code: "failed to update deadline(s) in database",
+	}
+	ErrDBRemoveDeadlines = &AppError{
+		Code: "failed to remove deadline(s) from database",
+	}
+	ErrDBHasDeadlines = &AppError{
+		Code: "failed to check deadline existence in database",
+	}
+)

@@ -487,3 +487,136 @@ func (e *Engine) RemoveTrackFromCourseByPosition(ctx context.Context, token stri
 	}
 	return nil
 }
+
+// DEADLINES
+
+func (e *Engine) AddDeadlines(ctx context.Context, token string, courseID int64, taskIDs []int64, deadlines []time.Time) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
+		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
+	} else if !ok {
+		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
+			return err
+		}
+	}
+
+	if len(taskIDs) == 0 {
+		return nil
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, taskIDs); err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	} else if !ok {
+		return models.ErrTaskNotBelongToCourse
+	}
+
+	if len(deadlines) == 1 && len(taskIDs) > 1 {
+		singleDeadline := deadlines[0]
+		deadlines = make([]time.Time, len(taskIDs))
+		for i := range deadlines {
+			deadlines[i] = singleDeadline
+		}
+	}
+
+	if err := e.store.AddDeadlines(ctx, courseID, taskIDs, deadlines); err != nil {
+		return models.ErrDBAddDeadlines.Wrap(err)
+	}
+
+	return nil
+}
+
+func (e *Engine) UpdateDeadlines(ctx context.Context, token string, courseID int64, taskIDs []int64, deadlines []time.Time) error {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
+		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
+	} else if !ok {
+		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
+			return err
+		}
+	}
+
+	if len(taskIDs) == 0 {
+		return nil
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, taskIDs); err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	} else if !ok {
+		return models.ErrTaskNotBelongToCourse
+	}
+
+	if len(deadlines) == 1 && len(taskIDs) > 1 {
+		singleDeadline := deadlines[0]
+		deadlines = make([]time.Time, len(taskIDs))
+		for i := range deadlines {
+			deadlines[i] = singleDeadline
+		}
+	}
+
+	if err := e.store.UpdateDeadlines(ctx, courseID, taskIDs, deadlines); err != nil {
+		return models.ErrDBUpdateDeadlines.Wrap(err)
+	}
+
+	return nil
+}
+
+func (e *Engine) DeleteDeadlines(ctx context.Context, token string, courseID int64, taskIDs []int64) error {
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
+		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
+	} else if !ok {
+		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
+			return err
+		}
+	}
+	if len(taskIDs) == 0 {
+		return nil
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, taskIDs); err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	} else if !ok {
+		return models.ErrTaskNotBelongToCourse
+	}
+
+	if err := e.store.RemoveDeadlines(ctx, courseID, taskIDs); err != nil {
+		return models.ErrDBRemoveDeadlines.Wrap(err)
+	}
+
+	return nil
+}
+
+func (e *Engine) HasDeadline(ctx context.Context, token string, courseID, taskID int64) (bool, error) {
+
+	_, err := e.ValidateSession(token)
+	if err != nil {
+		return false, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, []int64{taskID}); err != nil {
+		return false, models.ErrDatabaseRequest.Wrap(err)
+	} else if !ok {
+		return false, models.ErrTaskNotBelongToCourse
+	}
+
+	exists, err := e.store.HasDeadline(ctx, courseID, taskID)
+	if err != nil {
+		return false, models.ErrDBHasDeadlines.Wrap(err)
+	}
+
+	return exists, nil
+}

@@ -74,6 +74,7 @@ type TaskStatsProgress struct {
 	Description            string        `json:"description"`
 	Type                   TaskType      `json:"type"`
 	TimeLimit              time.Duration `json:"time_limit"`
+	Deadline               time.Time     `json:"deadline"`
 	TaskPercentageProgress float64       `json:"task_percentage_progress"`
 }
 
@@ -97,6 +98,7 @@ type TaskProgress struct {
 	Description        string        `json:"description"`
 	Type               TaskType      `json:"type"`
 	TimeLimit          time.Duration `json:"time_limit"`
+	Deadline           time.Time     `json:"deadline"`
 	PersonalTaskStatus string        `json:"personal_task_status"`
 }
 

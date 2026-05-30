@@ -53,6 +53,12 @@ var (
 	}
 )
 
+var (
+	ErrTaskNotBelongToCourse = &AppError{
+		Code: "task do not belong to course",
+	}
+)
+
 // INVITES
 
 var (
@@ -90,5 +96,17 @@ var (
 var (
 	ErrFileNorFound = &AppError{
 		Code: "fine not found",
+	}
+)
+
+// DEADLINES
+
+var (
+	ErrDeadlineNotFound = &AppError{
+		Code: "deadline did not find",
+	}
+
+	ErrMismatchedSliceLength = &AppError{
+		Code: "got slices has different lenght",
 	}
 )

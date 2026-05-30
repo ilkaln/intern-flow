@@ -65,7 +65,12 @@ CREATE TABLE IF NOT EXISTS course_tracks (
     PRIMARY KEY (course_id, track_id)
 );
 
-
+CREATE TABLE IF NOT EXISTS deadlines (
+    course_id BIGINT REFERENCES courses(course_id) ON DELETE CASCADE,
+    task_id BIGINT REFERENCES tasks(task_id) ON DELETE CASCADE,
+    deadline TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (course_id, task_id)
+);
 
 --INDEXES
 

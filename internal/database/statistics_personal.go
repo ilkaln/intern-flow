@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"intern-flow/internal/models"
 	"math"
 	"time"
@@ -28,10 +29,11 @@ const (
 	`
 
 	getInternTrackTasksProgressQuery string = `
-		SELECT t.task_id, t.name, t.description, t.type, t.time_limit, COALESCE(a.status, 'not_started') AS personal_task_status
+		SELECT t.task_id, t.name, t.description, t.type, t.time_limit, COALESCE(a.status, 'not_started') AS personal_task_status, d.deadline
 		FROM track_tasks tt
 		JOIN tasks t ON tt.task_id = t.task_id
 		LEFT JOIN answers a ON t.task_id = a.task_id AND a.course_id = $1 AND a.user_id = $3
+		LEFT JOIN deadlines d ON t.task_id = d.task_id AND d.course_id = $1
 		WHERE tt.track_id = $2
 		ORDER BY tt.position ASC;
 	`
@@ -127,11 +129,12 @@ func (s *Storage) GetInternTrackTasksProgress(ctx context.Context, courseID, tra
 	}
 	defer rows.Close()
 
-	var tasks []models.TaskProgress
+	tasks := make([]models.TaskProgress, 0)
 
 	for rows.Next() {
 		var tp models.TaskProgress
 		var limitNanoseconds int64
+		var deadlineNull sql.NullTime
 
 		err := rows.Scan(
 			&tp.TaskID,
@@ -140,12 +143,17 @@ func (s *Storage) GetInternTrackTasksProgress(ctx context.Context, courseID, tra
 			&tp.Type,
 			&limitNanoseconds,
 			&tp.PersonalTaskStatus,
+			&deadlineNull,
 		)
 		if err != nil {
 			return nil, models.ErrScanObject.Wrap(err)
 		}
 
 		tp.TimeLimit = time.Duration(limitNanoseconds)
+
+		if deadlineNull.Valid {
+			tp.Deadline = deadlineNull.Time
+		}
 
 		tasks = append(tasks, tp)
 	}
