@@ -4,11 +4,10 @@ import (
 	"context"
 	"intern-flow/internal/models"
 	"math"
+	"time"
 )
 
-
 const (
-
 	getMentorCoursesProgressQuery string = `
 		WITH intern_tasks_stats AS (
     		SELECT cmi.course_id, cmi.intern_id, COUNT(DISTINCT t.task_id) AS total_tasks, COUNT(DISTINCT CASE WHEN a.status = 'completed' THEN a.task_id END) AS completed_tasks
@@ -91,7 +90,7 @@ const (
 			WHERE a.course_id = $1 AND a.status = 'completed'
 			GROUP BY a.task_id
 		)
-		SELECT t.task_id, t.name AS title, t.description AS short_description, COALESCE(tc.completed_count, 0)::BIGINT AS completed_count, COALESCE(si.active_count, 0)::BIGINT AS total_active_interns
+		SELECT t.task_id, t.name, t.description, t.type, t.time_limit, COALESCE(tc.completed_count, 0)::BIGINT AS completed_count, COALESCE(si.active_count, 0)::BIGINT AS total_active_interns
 		FROM track_tasks tt
 		JOIN tasks t ON tt.task_id = t.task_id
 		LEFT JOIN task_completions tc ON t.task_id = tc.task_id
@@ -100,8 +99,6 @@ const (
 		ORDER BY tt.position ASC;
 	`
 )
-
-
 
 func (s *Storage) GetMentoringCoursesProgress(ctx context.Context, mentorID int64) ([]models.CourseProgress, error) {
 	rows, err := s.db.QueryContext(ctx, getMentorCoursesProgressQuery, mentorID)
@@ -279,17 +276,22 @@ func (s *Storage) GetTrackTasksStatsProgress(ctx context.Context, courseID, trac
 	for rows.Next() {
 		var tsp models.TaskStatsProgress
 		var completedCount, totalActiveInterns int
+		var limitNanoseconds int64
 
 		err := rows.Scan(
 			&tsp.TaskID,
-			&tsp.Title,
-			&tsp.ShortDescription,
+			&tsp.Name,
+			&tsp.Description,
+			&tsp.Type,
+			&limitNanoseconds,
 			&completedCount,
 			&totalActiveInterns,
 		)
 		if err != nil {
 			return nil, models.ErrScanObject.Wrap(err)
 		}
+
+		tsp.TimeLimit = time.Duration(limitNanoseconds)
 
 		if totalActiveInterns > 0 {
 			rawPercent := (float64(completedCount) / float64(totalActiveInterns)) * 100

@@ -7,6 +7,7 @@ type CreateTaskReq struct {
 	TaskName        string       `json:"task_name"`
 	TaskDescription string       `json:"task_description"`
 	Type            TaskType     `json:"type"`
+	TimeLimit       int64        `json:"time_limit"`
 	Title           string       `json:"title"`
 	Content         string       `json:"content"`
 	Condition       string       `json:"condition"`
@@ -24,6 +25,7 @@ type UpdateTaskReq struct {
 	NewTaskName        string       `json:"new_task_name"`
 	NewTaskDescription string       `json:"new_task_description"`
 	NewType            TaskType     `json:"new_type"`
+	NewTimeLimit       int64        `json:"new_time_limit"`
 	NewTitle           string       `json:"new_title"`
 	NewContent         string       `json:"new_content"`
 	NewCondition       string       `json:"new_condition"`
@@ -176,13 +178,6 @@ type RemoveResponse struct {
 
 // INTERN COURSES
 
-type InternCourseProgress struct {
-	CourseID                   int64   `json:"course_id"`
-	Title                      string  `json:"title"`
-	ShortDescription           string  `json:"short_description"`
-	PersonalPercentageProgress float64 `json:"personal_percentage_progress"`
-}
-
 type GetInternCoursesReq struct {
 	SessionToken string `json:"session_token"`
 }
@@ -192,13 +187,6 @@ type GetInternCoursesResp struct {
 }
 
 // INTERN TRACKS
-
-type TrackProgress struct {
-	TrackID                    int64   `json:"track_id"`
-	Title                      string  `json:"title"`
-	ShortDescription           string  `json:"short_description"`
-	PersonalPercentageProgress float64 `json:"personal_percentage_progress"`
-}
 
 type GetInternCourseTracksReq struct {
 	SessionToken string `json:"session_token"`
@@ -211,13 +199,6 @@ type GetInternCourseTracksResp struct {
 }
 
 // INTERN TASKS
-
-type TaskProgress struct {
-	TaskID             int64  `json:"task_id"`
-	Title              string `json:"title"`
-	ShortDescription   string `json:"short_description"`
-	PersonalTaskStatus string `json:"personal_task_status"`
-}
 
 type GetInternTrackTasksReq struct {
 	SessionToken string `json:"session_token"`
@@ -232,13 +213,6 @@ type GetInternTrackTasksResp struct {
 }
 
 // MENTOR COURSES
-
-type CourseProgress struct {
-	CourseID                 int64   `json:"course_id"`
-	Title                    string  `json:"title"`
-	ShortDescription         string  `json:"short_description"`
-	CoursePercentageProgress float64 `json:"course_percentage_progress"`
-}
 
 type GetMentoringCoursesReq struct {
 	SessionToken string `json:"session_token"`
@@ -260,13 +234,6 @@ type GetSpectatingCoursesResp struct {
 
 // MENTOR / SPECTATOR TRACKS
 
-type TrackStatsProgress struct {
-	TrackID                 int64   `json:"track_id"`
-	Title                   string  `json:"title"`
-	ShortDescription        string  `json:"short_description"`
-	TrackPercentageProgress float64 `json:"track_percentage_progress"`
-}
-
 type GetCourseTracksStatsReq struct {
 	SessionToken string `json:"session_token"`
 	CourseID     int64  `json:"course_id"`
@@ -278,13 +245,6 @@ type GetCourseTracksStatsResp struct {
 }
 
 // MENTOR / SPECTATOR TASKS
-
-type TaskStatsProgress struct {
-	TaskID                 int64   `json:"task_id"`
-	Title                  string  `json:"title"`
-	ShortDescription       string  `json:"short_description"`
-	TaskPercentageProgress float64 `json:"task_percentage_progress"`
-}
 
 type GetTrackTasksStatsReq struct {
 	SessionToken string `json:"session_token"`
@@ -406,14 +366,25 @@ type GetEDUReq struct {
 
 type GetTaskResp struct {
 	TaskID            int64        `json:"task_id"`
+	CreatorID         int64        `json:"creator_id"`
 	TaskName          string       `json:"task_name"`
 	TaskDescription   string       `json:"task_description"`
 	Type              TaskType     `json:"type"`
+	TimeLimit         int64        `json:"time_limit"`
 	Title             string       `json:"title"`
 	Content           string       `json:"content"`
 	Condition         string       `json:"condition"`
 	AnswerData        *QuizOptions `json:"answer_data,omitempty"`
 	AttachingFilesIDs []int64      `json:"attaching_files_IDs"`
+}
+
+type GetTaskInfoResp struct {
+	TaskID          int64    `json:"task_id"`
+	CreatorID       int64    `json:"creator_id"`
+	TaskName        string   `json:"task_name"`
+	TaskDescription string   `json:"task_description"`
+	Type            TaskType `json:"type"`
+	TimeLimit       int64    `json:"time_limit"`
 }
 
 type GetTrackResp struct {

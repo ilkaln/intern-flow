@@ -5,6 +5,7 @@ import (
 	"errors"
 	"intern-flow/internal/models"
 	"net/http"
+	"time"
 )
 
 // TASK
@@ -38,6 +39,7 @@ func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 		Description: createTaskReq.TaskDescription,
 		Type:        models.TaskType(createTaskReq.Type),
 		Title:       createTaskReq.Title,
+		TimeLimit:   time.Duration(createTaskReq.TimeLimit),
 		Content:     createTaskReq.Content,
 		Condition:   createTaskReq.Condition,
 		AnswerData:  createTaskReq.AnswerData,
@@ -85,6 +87,7 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 		Description: updateTaskReq.NewTaskDescription,
 		Type:        models.TaskType(updateTaskReq.NewType),
 		Title:       updateTaskReq.NewTitle,
+		TimeLimit:   time.Duration(updateTaskReq.NewTimeLimit),
 		Content:     updateTaskReq.NewContent,
 		Condition:   updateTaskReq.NewCondition,
 		AnswerData:  updateTaskReq.NewAnswerData,
@@ -102,7 +105,7 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(models.UpdateTaskResp{TaskID: taskID})
 }
 
-func (s *Server) GetTaskkHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Server) GetTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 
@@ -131,11 +134,41 @@ func (s *Server) GetTaskkHandler(w http.ResponseWriter, r *http.Request) {
 		TaskName:          task.Name,
 		TaskDescription:   task.Description,
 		Type:              task.Type,
+		TimeLimit:         task.TimeLimit.Nanoseconds(),
 		Title:             task.Title,
 		Content:           task.Content,
 		Condition:         task.Condition,
 		AnswerData:        task.AnswerData,
 		AttachingFilesIDs: fileIDs,
+	})
+}
+
+func (s *Server) GetTaskInfoHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetEDUReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	taskInfo, err := s.engine.GetTaskInfo(r.Context(), req.SessionToken, req.ObjectID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetTask.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetTaskInfoResp{
+		TaskID:          taskInfo.TaskID,
+		CreatorID:       taskInfo.CreatorID,
+		TaskName:        taskInfo.Name,
+		TaskDescription: taskInfo.Description,
+		Type:            taskInfo.Type,
+		TimeLimit:       taskInfo.TimeLimit.Nanoseconds(),
 	})
 }
 

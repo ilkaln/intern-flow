@@ -4,22 +4,23 @@ import (
 	"context"
 	"encoding/json"
 	"intern-flow/internal/models"
+	"time"
 )
 
 const (
 	addTaskQuery string = `
-		INSERT INTO tasks (task_id, creator_id, name, description, type, title, content, condition, answer_data, attachments, creation_time)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
+		INSERT INTO tasks (task_id, creator_id, name, description, type, time_limit, title, content, condition, answer_data, attachments, creation_time)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
 	`
 
 	getTaskByIDQuery string = `
-		SELECT task_id, creator_id, name, description, type, title, content, condition, answer_data, attachments, creation_time
+		SELECT task_id, creator_id, name, description, type, time_limit, title, content, condition, answer_data, attachments, creation_time
 		FROM tasks
 		WHERE task_id = $1;
 	`
 
 	getTasksByTrackIDQuery string = `
-		SELECT t.task_id, t.creator_id, t.name, t.description, t.type, t.title, t.content, t.condition, t.answer_data, t.attachments, t.creation_time
+		SELECT t.task_id, t.creator_id, t.name, t.description, t.type, t.time_limit, t.title, t.content, t.condition, t.answer_data, t.attachments, t.creation_time
 		FROM tracks_tasks tt
 		INNER JOIN tasks t ON tt.task_id = t.task_id
 		WHERE tt.track_id = $1;
@@ -27,7 +28,7 @@ const (
 
 	updateTaskQuery string = `
         UPDATE tasks
-        SET name = $2, description = $3, type = $4, title = $5, content = $6, condition = $7, answer_data = $8, attachments = $9
+        SET name = $2, description = $3, type = $4, time_limit = $5, title = $6, content = $7, condition = $8, answer_data = $9, attachments = $10
         WHERE task_id = $1;
     `
 
@@ -62,6 +63,7 @@ func (s *Storage) AddTask(ctx context.Context, task *models.Task) error {
 		task.Name,
 		task.Description,
 		task.Type,
+		task.TimeLimit.Nanoseconds(),
 		task.Title,
 		task.Content,
 		task.Condition,
@@ -80,6 +82,7 @@ func (s *Storage) AddTask(ctx context.Context, task *models.Task) error {
 func (s *Storage) GetTaskByID(ctx context.Context, taskID int64) (*models.Task, error) {
 	var (
 		task             models.Task
+		limitNanoseconds int64
 		answerDataBytes  []byte
 		attachmentsBytes []byte
 	)
@@ -90,6 +93,7 @@ func (s *Storage) GetTaskByID(ctx context.Context, taskID int64) (*models.Task, 
 		&task.Name,
 		&task.Description,
 		&task.Type,
+		&limitNanoseconds,
 		&task.Title,
 		&task.Content,
 		&task.Condition,
@@ -100,6 +104,8 @@ func (s *Storage) GetTaskByID(ctx context.Context, taskID int64) (*models.Task, 
 	if err != nil {
 		return nil, models.ErrScanObject.Wrap(err)
 	}
+
+	task.TimeLimit = time.Duration(limitNanoseconds)
 
 	if len(answerDataBytes) > 0 {
 		task.AnswerData = &models.QuizOptions{}
@@ -132,6 +138,7 @@ func (s *Storage) GetTasksByTrackID(ctx context.Context, trackID int64) ([]model
 	for rows.Next() {
 		var (
 			task             models.Task
+			limitNanoseconds int64
 			answerDataBytes  []byte
 			attachmentsBytes []byte
 		)
@@ -142,6 +149,7 @@ func (s *Storage) GetTasksByTrackID(ctx context.Context, trackID int64) ([]model
 			&task.Name,
 			&task.Description,
 			&task.Type,
+			&limitNanoseconds,
 			&task.Title,
 			&task.Content,
 			&task.Condition,
@@ -152,6 +160,8 @@ func (s *Storage) GetTasksByTrackID(ctx context.Context, trackID int64) ([]model
 		if err != nil {
 			return nil, models.ErrScanObject.Wrap(err)
 		}
+
+		task.TimeLimit = time.Duration(limitNanoseconds)
 
 		if len(answerDataBytes) > 0 {
 			task.AnswerData = &models.QuizOptions{}
@@ -209,6 +219,7 @@ func (s *Storage) UpdateTask(ctx context.Context, task *models.Task) error {
 		task.Name,
 		task.Description,
 		task.Type,
+		task.TimeLimit.Nanoseconds(),
 		task.Title,
 		task.Content,
 		task.Condition,

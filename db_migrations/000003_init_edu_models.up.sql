@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     name VARCHAR(128) NOT NULL,
     description TEXT,
     type task_type_enum NOT NULL,
+    time_limit BIGINT NOT NULL DEFAULT 0,
+
     title VARCHAR(128) NOT NULL,
     content TEXT,
     condition TEXT NOT NULL,

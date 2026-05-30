@@ -23,17 +23,29 @@ type Attachment struct {
 }
 
 type Task struct {
-	TaskID       int64        `json:"task_id"`
-	CreatorID    int64        `json:"creator_id"`
-	Name         string       `json:"name"`
-	Description  string       `json:"description"`
-	Type         TaskType     `json:"type"`
+	TaskID      int64         `json:"task_id"`
+	CreatorID   int64         `json:"creator_id"`
+	Name        string        `json:"name"`
+	Description string        `json:"description"`
+	Type        TaskType      `json:"type"`
+	TimeLimit   time.Duration `json:"time_limit"`
+
 	Title        string       `json:"title"`
 	Content      string       `json:"content"`
 	Condition    string       `json:"condition"`
 	AnswerData   *QuizOptions `json:"answer_data"`
 	Attachments  []Attachment `json:"attachments"`
 	CreationTime time.Time    `json:"creation_time"`
+}
+
+type TaskInfo struct {
+	TaskID       int64         `json:"task_id"`
+	CreatorID    int64         `json:"creator_id"`
+	Name         string        `json:"name"`
+	Description  string        `json:"description"`
+	Type         TaskType      `json:"type"`
+	TimeLimit    time.Duration `json:"time_limit"`
+	CreationTime time.Time     `json:"creation_time"`
 }
 
 type Track struct {
@@ -52,4 +64,52 @@ type Course struct {
 	Description  string       `json:"description"`
 	Attachments  []Attachment `json:"attachments"`
 	CreationTime time.Time    `json:"creation_time"`
+}
+
+// WITH STATS
+
+type TaskStatsProgress struct {
+	TaskID                 int64         `json:"task_id"`
+	Name                   string        `json:"name"`
+	Description            string        `json:"description"`
+	Type                   TaskType      `json:"type"`
+	TimeLimit              time.Duration `json:"time_limit"`
+	TaskPercentageProgress float64       `json:"task_percentage_progress"`
+}
+
+type TrackStatsProgress struct {
+	TrackID                 int64   `json:"track_id"`
+	Title                   string  `json:"title"`
+	ShortDescription        string  `json:"short_description"`
+	TrackPercentageProgress float64 `json:"track_percentage_progress"`
+}
+
+type InternCourseProgress struct {
+	CourseID                   int64   `json:"course_id"`
+	Title                      string  `json:"title"`
+	ShortDescription           string  `json:"short_description"`
+	PersonalPercentageProgress float64 `json:"personal_percentage_progress"`
+}
+
+type TaskProgress struct {
+	TaskID             int64         `json:"task_id"`
+	Name               string        `json:"name"`
+	Description        string        `json:"description"`
+	Type               TaskType      `json:"type"`
+	TimeLimit          time.Duration `json:"time_limit"`
+	PersonalTaskStatus string        `json:"personal_task_status"`
+}
+
+type TrackProgress struct {
+	TrackID                    int64   `json:"track_id"`
+	Title                      string  `json:"title"`
+	ShortDescription           string  `json:"short_description"`
+	PersonalPercentageProgress float64 `json:"personal_percentage_progress"`
+}
+
+type CourseProgress struct {
+	CourseID                 int64   `json:"course_id"`
+	Title                    string  `json:"title"`
+	ShortDescription         string  `json:"short_description"`
+	CoursePercentageProgress float64 `json:"course_percentage_progress"`
 }

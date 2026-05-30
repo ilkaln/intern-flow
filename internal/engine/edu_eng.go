@@ -68,6 +68,31 @@ func (e *Engine) UpdateTask(ctx context.Context, token string, task *models.Task
 
 func (e *Engine) GetTask(ctx context.Context, token string, taskID int64) (*models.Task, error) {
 
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
+		return nil, models.ErrCheckRole
+	} else if !ok {
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return nil, models.ErrCheckAdmin
+		} else if !ok {
+			return nil, models.ErrAccessDenied
+		}
+	}
+
+	task, err := e.store.GetTaskByID(ctx, taskID)
+	if err != nil {
+		return nil, models.ErrGetTaskByID.Wrap(err)
+	}
+
+	return task, nil
+}
+
+func (e *Engine) GetTaskInfo(ctx context.Context, token string, taskID int64) (*models.TaskInfo, error) {
+
 	_, err := e.ValidateSession(token)
 	if err != nil {
 		return nil, models.ErrInactiveSession.Wrap(err)
@@ -78,7 +103,15 @@ func (e *Engine) GetTask(ctx context.Context, token string, taskID int64) (*mode
 		return nil, models.ErrGetTaskByID.Wrap(err)
 	}
 
-	return task, nil
+	return &models.TaskInfo{
+		TaskID:       taskID,
+		CreatorID:    task.CreatorID,
+		Name:         task.Name,
+		Description:  task.Description,
+		Type:         task.Type,
+		TimeLimit:    task.TimeLimit,
+		CreationTime: task.CreationTime,
+	}, nil
 }
 
 func (e *Engine) DeleteTask(ctx context.Context, token string, taskID int64) error {

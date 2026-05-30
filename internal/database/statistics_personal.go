@@ -4,6 +4,7 @@ import (
 	"context"
 	"intern-flow/internal/models"
 	"math"
+	"time"
 )
 
 const (
@@ -27,7 +28,7 @@ const (
 	`
 
 	getInternTrackTasksProgressQuery string = `
-		SELECT t.task_id, t.name AS title, t.description AS short_description, COALESCE(a.status, 'not_started') AS personal_task_status
+		SELECT t.task_id, t.name, t.description, t.type, t.time_limit, COALESCE(a.status, 'not_started') AS personal_task_status
 		FROM track_tasks tt
 		JOIN tasks t ON tt.task_id = t.task_id
 		LEFT JOIN answers a ON t.task_id = a.task_id AND a.course_id = $1 AND a.user_id = $3
@@ -130,16 +131,21 @@ func (s *Storage) GetInternTrackTasksProgress(ctx context.Context, courseID, tra
 
 	for rows.Next() {
 		var tp models.TaskProgress
+		var limitNanoseconds int64
 
 		err := rows.Scan(
 			&tp.TaskID,
-			&tp.Title,
-			&tp.ShortDescription,
+			&tp.Name,
+			&tp.Description,
+			&tp.Type,
+			&limitNanoseconds,
 			&tp.PersonalTaskStatus,
 		)
 		if err != nil {
 			return nil, models.ErrScanObject.Wrap(err)
 		}
+
+		tp.TimeLimit = time.Duration(limitNanoseconds)
 
 		tasks = append(tasks, tp)
 	}
