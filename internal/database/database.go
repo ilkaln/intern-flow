@@ -15,19 +15,29 @@ import (
 
 const (
 	DriverName                string        = "postgres"
-	DirectiryDBMigrationsName string        = "db_migrations"
+	DirectiryDBMigrationsName string        = "."
 	MaxOpenConns              int           = 25
 	MaxIdleConns              int           = 25
 	MaxConnLifetime           time.Duration = 5 * time.Minute
 	MaxConnIdleTime           time.Duration = 3 * time.Minute
 )
 
-const existsQuery string = `
+const (
+	existsQuery string = `
 	SELECT EXISTS(
 		SELECT datname 
 		FROM pg_catalog.pg_database 
 		WHERE datname = $1
 	);`
+
+	dropQuery string = `
+		DROP SCHEMA public CASCADE;
+	`
+
+	createQuery string = `
+		CREATE SCHEMA public;
+	`
+)
 
 type Storage struct {
 	db *sql.DB
@@ -85,6 +95,18 @@ func (s *Storage) RunMigrations() error {
 	return nil
 }
 
+func (s *Storage) CleanDatabase() error {
+
+	if _, err := s.db.Exec(dropQuery); err != nil {
+		return models.ErrDropSchema.Wrap(err)
+	}
+	if _, err := s.db.Exec(createQuery); err != nil {
+		return models.ErrRecreateSchema.Wrap(err)
+	}
+
+	return nil
+}
+
 func (s *Storage) ExecuteSQLFile(fillPath string) error {
 	content, err := os.ReadFile(fillPath)
 	if err != nil {
@@ -97,23 +119,28 @@ func (s *Storage) ExecuteSQLFile(fillPath string) error {
 	return nil
 }
 
-func EnsureDatabaseExists(hostURL string, dbName string) error {
+func CheckDatabaseExists(hostURL string, dbName string) (bool, error) {
+	systemDB, err := sql.Open("postgres", hostURL+"&dbname=postgres")
+	if err != nil {
+		return false, models.ErrConnectPrimaryPostgresInstance.Wrap(err)
+	}
+	defer systemDB.Close()
+
+	var exists bool
+	err = systemDB.QueryRow(existsQuery, dbName).Scan(&exists)
+	if err != nil {
+		return false, models.ErrExecExistenceQuery.Wrap(err)
+	}
+
+	return exists, nil
+}
+
+func CreateDatabase(hostURL string, dbName string) error {
 	systemDB, err := sql.Open("postgres", hostURL+"&dbname=postgres")
 	if err != nil {
 		return models.ErrConnectPrimaryPostgresInstance.Wrap(err)
 	}
 	defer systemDB.Close()
-
-	var exists bool
-
-	err = systemDB.QueryRow(existsQuery, dbName).Scan(&exists)
-	if err != nil {
-		return models.ErrExecExistenceQuery.Wrap(err)
-	}
-
-	if exists {
-		return models.ErrAlreadyExists
-	}
 
 	_, err = systemDB.Exec(fmt.Sprintf("CREATE DATABASE %s", dbName))
 	if err != nil {

@@ -24,6 +24,15 @@ var (
 )
 
 var (
+	ErrDropSchema = &AppError{
+		Code: "failed to drop public schema",
+	}
+	ErrRecreateSchema = &AppError{
+		Code: "failed to recreate public schema",
+	}
+)
+
+var (
 	ErrOpenConnection = &AppError{
 		Code: "failed to open database connection",
 	}

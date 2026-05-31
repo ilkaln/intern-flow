@@ -20,8 +20,6 @@ CREATE TABLE IF NOT EXISTS course_mentor_interns (
 
 CREATE INDEX IF NOT EXISTS idx_course_users_user_role ON course_users(user_id, user_role);
 
-CREATE INDEX IF NOT EXISTS idx_tasks_course_id ON tasks(course_id);
-
 CREATE INDEX IF NOT EXISTS idx_course_mentor_interns_mentor ON course_mentor_interns(course_id, mentor_id);
 
 CREATE INDEX IF NOT EXISTS idx_course_mentor_interns_intern ON course_mentor_interns(course_id, intern_id);
