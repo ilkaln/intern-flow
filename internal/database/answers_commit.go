@@ -78,6 +78,66 @@ const (
 		FROM answers
 		WHERE user_id = $1 AND task_id = $2 AND course_id = $3;
 	`
+
+	getTasksForReviewQuery string = `
+		SELECT cmi.intern_id, u.name AS intern_name, u.surname AS intern_surname, a.task_id, t.name AS task_name, a.status, a.updated_at
+		FROM course_mentor_interns cmi
+		JOIN answers a ON cmi.course_id = a.course_id AND cmi.intern_id = a.user_id
+		JOIN tasks t ON a.task_id = t.task_id
+		LEFT JOIN users u ON cmi.intern_id = u.user_id
+		WHERE cmi.course_id = $1 AND cmi.mentor_id = $2 AND a.status = 'under_review'
+		ORDER BY a.updated_at ASC;
+	`
+
+	getInternAnswerRowQuery string = `
+		SELECT user_id, task_id, course_id, status, is_correct, got_answer, started_at, updated_at
+		FROM answers
+		WHERE user_id = $1 AND task_id = $2 AND course_id = $3;
+	`
+
+	updateAnswerByMentorQuery string = `
+		UPDATE answers
+		SET status = $4, is_correct = $5, updated_at = $6
+		WHERE user_id = $1 AND task_id = $2 AND course_id = $3 AND status = 'under_review'::answer_status_enum;
+	`
+
+	getLastMentorReviewQuery string = `
+		SELECT cmi.mentor_id, a.status, ah.is_correct, ah.created_at, ah.got_answer
+		FROM answers a
+		JOIN course_mentor_interns cmi ON a.course_id = cmi.course_id AND a.user_id = cmi.intern_id
+		JOIN answer_history ah ON a.course_id = ah.course_id AND a.task_id = ah.task_id AND a.user_id = ah.user_id AND ah.author_id = cmi.mentor_id
+		WHERE a.user_id = $1 AND a.task_id = $2 AND a.course_id = $3 AND a.status IN ('completed'::answer_status_enum, 'needs_updates'::answer_status_enum);
+	`
+
+	getInternHistoryTasksQuery string = `
+		SELECT DISTINCT ah.task_id
+		FROM answer_history ah
+		JOIN tasks t ON ah.task_id = t.task_id
+		WHERE ah.user_id = $1 
+		AND ah.course_id = $2 
+		AND t.type = $3;
+	`
+
+	getMentorHistoryTasksQuery string = `
+		SELECT DISTINCT task_id
+		FROM answer_history
+		WHERE user_id = $1 
+		AND course_id = $2 
+		AND author_id = $3;
+	`
+
+	getTaskHistoryQuery string = `
+		SELECT history_id, user_id, task_id, course_id, author_id, status, is_correct, got_answer, created_at
+		FROM answer_history
+		WHERE user_id = $1 AND task_id = $2 AND course_id = $3
+		AND EXISTS (
+			SELECT 1 
+			FROM answer_history 
+			WHERE user_id = $1 AND task_id = $2 AND course_id = $3
+				AND (user_id = $4 OR author_id = $4)
+		)
+		ORDER BY created_at ASC;
+	`
 )
 
 func (s *Storage) checkAndExpire(ctx context.Context, userID, taskID, courseID int64, taskType string, limit time.Duration) error {
@@ -195,4 +255,169 @@ func (s *Storage) GetLastAnswer(ctx context.Context, userID, taskID, courseID in
 	}
 
 	return &ans, nil
+}
+
+func (s *Storage) GetMentorTasksForReview(ctx context.Context, mentorID, courseID int64) ([]models.ReviewTaskItem, error) {
+	rows, err := s.db.QueryContext(ctx, getTasksForReviewQuery, courseID, mentorID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	var items []models.ReviewTaskItem
+	for rows.Next() {
+		var item models.ReviewTaskItem
+		err := rows.Scan(&item.InternID, &item.InternName, &item.InternSurame, &item.TaskID, &item.TaskName, &item.Status, &item.UpdatedAt)
+		if err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+		items = append(items, item)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return items, nil
+}
+
+func (s *Storage) GetInternAnswerRow(ctx context.Context, internID, taskID, courseID int64) (*models.DBAnswer, error) {
+	var ans models.DBAnswer
+	err := s.db.QueryRowContext(ctx, getInternAnswerRowQuery, internID, taskID, courseID).Scan(
+		&ans.UserID, &ans.TaskID, &ans.CourseID, &ans.Status, &ans.IsCorrect, &ans.GotAnswer, &ans.StartedAt, &ans.UpdatedAt)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, models.ErrObjectNotFound
+		}
+		return nil, models.ErrScanObject.Wrap(err)
+	}
+	return &ans, nil
+}
+
+func (s *Storage) SaveMentorReview(ctx context.Context, internID, taskID, courseID, mentorID int64,
+	status models.AnswerStatus, isCorrect models.CorrectAnsStatus, reviewBytes []byte) error {
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return models.ErrStartTransaction.Wrap(err)
+	}
+	defer tx.Rollback()
+
+	now := time.Now()
+
+	res, err := tx.ExecContext(ctx, updateAnswerByMentorQuery, internID, taskID, courseID, status, isCorrect, now)
+	if err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+
+	if affected, err := res.RowsAffected(); err != nil {
+		return models.ErrRowsAffected.Wrap(err)
+	} else if affected == 0 {
+		return models.ErrNoChanges
+	}
+
+	_, err = tx.ExecContext(ctx, saveHistoryQuery, internID, taskID, courseID, mentorID, status, isCorrect, reviewBytes, now)
+	if err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return models.ErrCommitTransaction.Wrap(err)
+	}
+
+	return nil
+}
+
+func (s *Storage) GetLastMentorReview(ctx context.Context, userID, taskID, courseID int64) (*models.DBMentorReview, error) {
+	var rev models.DBMentorReview
+	err := s.db.QueryRowContext(ctx, getLastMentorReviewQuery, userID, taskID, courseID).Scan(
+		&rev.MentorID,
+		&rev.Status,
+		&rev.IsCorrect,
+		&rev.CreatedAt,
+		&rev.GotResponse,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, models.ErrObjectNotFound
+		}
+		return nil, models.ErrScanObject.Wrap(err)
+	}
+	return &rev, nil
+}
+
+func (s *Storage) GetInternHistoryTasks(ctx context.Context, internID, courseID int64, taskType string) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx, getInternHistoryTasksQuery, internID, courseID, taskType)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	var taskIDs []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+		taskIDs = append(taskIDs, id)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+	return taskIDs, nil
+}
+
+func (s *Storage) GetMentorHistoryTasks(ctx context.Context, internID, courseID, mentorID int64) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx, getMentorHistoryTasksQuery, internID, courseID, mentorID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	var taskIDs []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+		taskIDs = append(taskIDs, id)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+	return taskIDs, nil
+}
+
+func (s *Storage) GetTaskHistory(ctx context.Context, internID, taskID, courseID, requestingUserID int64) ([]models.DBHistoryRow, error) {
+	rows, err := s.db.QueryContext(ctx, getTaskHistoryQuery, internID, taskID, courseID, requestingUserID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	var history []models.DBHistoryRow
+	for rows.Next() {
+		var r models.DBHistoryRow
+		err := rows.Scan(
+			&r.HistoryID,
+			&r.UserID,
+			&r.TaskID,
+			&r.CourseID,
+			&r.AuthorID,
+			&r.Status,
+			&r.IsCorrect,
+			&r.GotAnswer,
+			&r.CreatedAt,
+		)
+		if err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+		history = append(history, r)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return history, nil
 }

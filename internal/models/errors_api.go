@@ -87,6 +87,9 @@ var (
 	ErrDetachAllInternsFromMentor = &AppError{
 		Code: "failed to detach all interns from mentor",
 	}
+	ErrGetMentorInterns = &AppError{
+		Code: "failed to get mentor interns",
+	}
 )
 
 var (
@@ -276,6 +279,27 @@ var (
 var (
 	ErrGetLastAnswer = &AppError{
 		Code: "failed to get task last answer",
+	}
+	ErrGetMentorTasksForReview = &AppError{
+		Code: "failed to get mentor tasks for review",
+	}
+	ErrGetInternAnswerForReview = &AppError{
+		Code: "failed to get intern answer for review",
+	}
+	ErrSaveMentorReview = &AppError{
+		Code: "failed to save mentor review",
+	}
+	ErrGetLastMentorReview = &AppError{
+		Code: "failed to get last mentor review",
+	}
+	ErrGetInternHistoryTasks = &AppError{
+		Code: "failed to get intern tasks history",
+	}
+	ErrGetMentorHistoryTasks = &AppError{
+		Code: "failed to get mentor tasks history",
+	}
+	ErrGetTaskHistory = &AppError{
+		Code: "failed to get task history",
 	}
 )
 

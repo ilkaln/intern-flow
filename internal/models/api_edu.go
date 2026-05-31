@@ -14,7 +14,7 @@ type CreateTaskReq struct {
 	Content         string       `json:"content"`
 	Condition       string       `json:"condition"`
 	AnswerData      *QuizOptions `json:"answer_data"`
-	Attachments     []int64      `json:"attachments_file_IDs"`
+	Attachments     []int64      `json:"attachments_file_ids"`
 }
 
 type CreateTaskResp struct {
@@ -32,7 +32,7 @@ type UpdateTaskReq struct {
 	NewContent         string       `json:"new_content"`
 	NewCondition       string       `json:"new_condition"`
 	NewAnswerData      *QuizOptions `json:"new_answer_data"`
-	NewAttachments     []int64      `json:"new_attaching_files_IDs"`
+	NewAttachments     []int64      `json:"new_attaching_files_ids"`
 }
 
 type UpdateTaskResp struct {
@@ -359,6 +359,15 @@ type DetachInternsFromMentorResp struct {
 	Message string `json:"message"`
 }
 
+type GetMentorInternsReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_ID"`
+}
+
+type GetMentorInternsResp struct {
+	Interns []MentorInternItem `json:"interns"`
+}
+
 // EDU MODULES
 
 type GetEDUReq struct {
@@ -377,7 +386,7 @@ type GetTaskResp struct {
 	Content           string       `json:"content"`
 	Condition         string       `json:"condition"`
 	AnswerData        *QuizOptions `json:"answer_data,omitempty"`
-	AttachingFilesIDs []int64      `json:"attaching_files_IDs"`
+	AttachingFilesIDs []int64      `json:"attaching_files_ids"`
 }
 
 type GetTaskInfoResp struct {
@@ -393,14 +402,14 @@ type GetTrackResp struct {
 	TrackID           int64   `json:"track_id"`
 	Name              string  `json:"name"`
 	Description       string  `json:"description"`
-	AttachingFilesIDs []int64 `json:"attaching_files_IDs"`
+	AttachingFilesIDs []int64 `json:"attaching_files_ids"`
 }
 
 type GetCourseResp struct {
 	CourseID          int64   `json:"course_id"`
 	Name              string  `json:"name"`
 	Description       string  `json:"description"`
-	AttachingFilesIDs []int64 `json:"attaching_files_IDs"`
+	AttachingFilesIDs []int64 `json:"attaching_files_ids"`
 }
 
 // COURSE USERS

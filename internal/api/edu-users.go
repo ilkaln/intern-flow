@@ -542,3 +542,25 @@ func (s *Server) DetachAllInternsFromSelfHandler(w http.ResponseWriter, r *http.
 
 	json.NewEncoder(w).Encode(models.DetachInternsFromMentorResp{Message: models.MessageSucessDetachInternsFromMentor})
 }
+
+func (s *Server) GetMentorInternsHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetMentorInternsReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	interns, err := s.engine.GetMentorInterns(r.Context(), req.SessionToken, req.CourseID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetMentorInterns.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetMentorInternsResp{Interns: interns})
+}

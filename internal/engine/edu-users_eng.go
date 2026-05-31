@@ -405,3 +405,28 @@ func (e *Engine) DetachAllInternsFromMentor(ctx context.Context, token string, c
 
 	return nil
 }
+
+func (e *Engine) GetMentorInterns(ctx context.Context, token string, courseID int64) ([]models.MentorInternItem, error) {
+
+	mentorID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, mentorID, courseID, models.RoleTypeMentor); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
+	} else if !ok {
+		return nil, models.ErrAccessDenied
+	}
+
+	interns, err := e.store.GetMentorInterns(ctx, courseID, mentorID)
+	if err != nil {
+		return nil, models.ErrDBGetMentorInterns.Wrap(err)
+	}
+
+	if interns == nil {
+		interns = make([]models.MentorInternItem, 0)
+	}
+
+	return interns, nil
+}

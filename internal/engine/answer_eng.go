@@ -10,6 +10,41 @@ import (
 	"time"
 )
 
+func (e *Engine) unmarshelTaskAnswer(taskType models.TaskType, gotBytes []byte) (interface{}, error) {
+	switch taskType {
+	case models.TaskTypeQuiz:
+		var ans models.QuizAnswer
+		if err := json.Unmarshal(gotBytes, &ans); err != nil {
+			return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "quiz answer")
+		}
+		return ans, nil
+
+	case models.TaskTypeMultiQuiz:
+		var ans models.MultiQuizAnswer
+		if err := json.Unmarshal(gotBytes, &ans); err != nil {
+			return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "multiquiz answer")
+		}
+		return ans, nil
+
+	case models.TaskTypeShortAnswer:
+		var ans models.ShortTextAnswer
+		if err := json.Unmarshal(gotBytes, &ans); err != nil {
+			return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "sort answer")
+		}
+		return ans, nil
+
+	case models.TaskTypeLongAnswer:
+		var ans models.LongTextAnswer
+		if err := json.Unmarshal(gotBytes, &ans); err != nil {
+			return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "long answer")
+		}
+		return ans, nil
+
+	default:
+		return nil, models.ErrUnknownTaskType
+	}
+}
+
 func (e *Engine) compareMultiQuiz(actual []int, expected []int) models.CorrectAnsStatus {
 	tempMap := make(map[int]bool)
 	for _, val := range expected {
@@ -330,37 +365,8 @@ func (e *Engine) GetLastTaskAnswer(ctx context.Context, token string, courseID, 
 	}
 
 	if len(dbAns.GotAnswer) > 0 && string(dbAns.GotAnswer) != "null" {
-		switch task.Type {
-		case models.TaskTypeQuiz:
-			var ans models.QuizAnswer
-			if err := json.Unmarshal(dbAns.GotAnswer, &ans); err != nil {
-				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "quiz answer")
-			}
-			parsedAnswer = ans
-
-		case models.TaskTypeMultiQuiz:
-			var ans models.MultiQuizAnswer
-			if err := json.Unmarshal(dbAns.GotAnswer, &ans); err != nil {
-				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "multiquiz answer")
-			}
-			parsedAnswer = ans
-
-		case models.TaskTypeShortAnswer:
-			var ans models.ShortTextAnswer
-			if err := json.Unmarshal(dbAns.GotAnswer, &ans); err != nil {
-				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "sort answer")
-			}
-			parsedAnswer = ans
-
-		case models.TaskTypeLongAnswer:
-			var ans models.LongTextAnswer
-			if err := json.Unmarshal(dbAns.GotAnswer, &ans); err != nil {
-				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "long answer")
-			}
-			parsedAnswer = ans
-
-		default:
-			return nil, models.ErrUnknownTaskType
+		if parsedAnswer, err = e.unmarshelTaskAnswer(task.Type, dbAns.GotAnswer); err != nil {
+			return nil, err
 		}
 	}
 
@@ -376,6 +382,294 @@ func (e *Engine) GetLastTaskAnswer(ctx context.Context, token string, courseID, 
 	}, nil
 }
 
-// ЗАПРОС ПРОСМОТРА ПОСЛЕДНЕГО ОТПРАВЛЕННОГО ОТВЕТА НАСТАВНИКОМ, ЕСЛИ СООТВЕТСТВУЕТ СТАТУС
-// ЗАПРОС ПРОСМОТРА ВСЕХ ДОСТУПНЫХ ДЛЯ ПРОВЕРКИ НАСТАВНИКОМ ЗАДАЧЬ
-// ЗАПРОС ОЦЕНИВАНИЯ ЗАДАЧИ НАСТАВНИКОМ (ОПИСАНИЕ ДОРАБОТОК ТЕКСТОМ, ПРИКРЕПЛЕННЫЕ ФАЙЛЫ, СТАТУС NEED / COMPLETED И ПРАВИЛЬНОСТЬ)
+func (e *Engine) GetTasksForReview(ctx context.Context, token string, courseID int64) ([]models.ReviewTaskItem, error) {
+
+	mentorID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, mentorID, courseID, models.RoleTypeMentor); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
+	} else if !ok {
+		return nil, models.ErrAccessDenied
+	}
+
+	tasks, err := e.store.GetMentorTasksForReview(ctx, mentorID, courseID)
+	if err != nil {
+		return nil, models.ErrDBGetMentorTasksForReview.Wrap(err)
+	}
+
+	return tasks, nil
+}
+
+func (e *Engine) GetInternAnswerForReview(ctx context.Context, token string, courseID, taskID, internID int64) (*models.AnswerForReview, error) {
+
+	mentorID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, mentorID, courseID, models.RoleTypeMentor); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
+	} else if !ok {
+		return nil, models.ErrAccessDenied
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, internID, courseID, models.RoleTypeIntern); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
+	} else if !ok {
+		return nil, models.ErrUserNotEnrolled
+	}
+
+	if ok, err := e.store.AreAllInternsAttachedToMentor(ctx, courseID, mentorID, []int64{internID}); err != nil {
+		return nil, models.ErrDBCheckAllInternsAttachToMentor.Wrap(err)
+	} else if !ok {
+		return nil, models.ErrInternNotAttachedToMentor
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, courseID, []int64{taskID}); err != nil {
+		return nil, models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
+	} else if !ok {
+		return nil, models.ErrTaskNotBelongToCourse
+	}
+
+	task, err := e.store.GetTaskByID(ctx, taskID)
+	if err != nil {
+		return nil, models.ErrGetTaskByID.Wrap(err)
+	}
+
+	dbAns, err := e.store.GetInternAnswerRow(ctx, internID, taskID, courseID)
+	if err != nil {
+		return nil, models.ErrDBGetLastAnswer.Wrap(err)
+	}
+
+	var parsedAnswer interface{}
+	if len(dbAns.GotAnswer) > 0 && string(dbAns.GotAnswer) != "null" {
+		if parsedAnswer, err = e.unmarshelTaskAnswer(task.Type, dbAns.GotAnswer); err != nil {
+			return nil, err
+		}
+	}
+
+	return &models.AnswerForReview{
+		Type:      task.Type,
+		Status:    dbAns.Status,
+		IsCorrect: dbAns.IsCorrect,
+		ParsedAns: parsedAnswer,
+		StartedAt: dbAns.StartedAt,
+		UpdatedAt: dbAns.UpdatedAt,
+	}, nil
+}
+
+func (e *Engine) SaveMentorReview(ctx context.Context, token string, reviewedTask models.ReviewedTask) error {
+
+	mentorID, err := e.ValidateSession(token)
+	if err != nil {
+		return models.ErrInactiveSession.Wrap(err)
+	}
+
+	if reviewedTask.Status != models.AnsStatusCompleted && reviewedTask.Status != models.AnsStatusNeedsUpdates {
+		return models.ErrInvalidReviewStatus
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, mentorID, reviewedTask.CourseID, models.RoleTypeMentor); err != nil {
+		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
+	} else if !ok {
+		return models.ErrAccessDenied
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, reviewedTask.InternID, reviewedTask.CourseID, models.RoleTypeIntern); err != nil {
+		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
+	} else if !ok {
+		return models.ErrUserNotEnrolled
+	}
+
+	if ok, err := e.store.AreAllInternsAttachedToMentor(ctx, reviewedTask.CourseID, mentorID, []int64{reviewedTask.InternID}); err != nil {
+		return models.ErrDBCheckAllInternsAttachToMentor.Wrap(err)
+	} else if !ok {
+		return models.ErrInternNotAttachedToMentor
+	}
+
+	if ok, err := e.store.AreAllTasksBelongToCourse(ctx, reviewedTask.CourseID, []int64{reviewedTask.TaskID}); err != nil {
+		return models.ErrDBCheckAllTasksBelongToCourse.Wrap(err)
+	} else if !ok {
+		return models.ErrTaskNotBelongToCourse
+	}
+
+	task, err := e.store.GetTaskByID(ctx, reviewedTask.TaskID)
+	if err != nil {
+		return models.ErrGetTaskByID.Wrap(err)
+	}
+	if task.Type != models.TaskTypeLongAnswer {
+		return models.ErrIncorrectTaskType.WrapWithComment(nil, "only long_answer tasks can be reviewed by mentor")
+	}
+
+	mentorRespBytes, err := json.Marshal(reviewedTask.MentorResponse)
+	if err != nil {
+		return models.ErrFailedMarshal.Wrap(err)
+	}
+
+	if err := e.store.SaveMentorReview(ctx, reviewedTask.InternID, reviewedTask.TaskID, reviewedTask.CourseID,
+		mentorID, reviewedTask.Status, reviewedTask.IsCorrect, mentorRespBytes); err != nil {
+		return models.ErrDBSaveMentorReview.Wrap(err)
+	}
+
+	return nil
+}
+
+func (e *Engine) GetLastMentorReview(ctx context.Context, token string, courseID, taskID int64) (*models.MentorReview, error) {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeIntern); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
+	} else if !ok {
+		return nil, models.ErrUserNotEnrolled
+	}
+
+	task, err := e.store.GetTaskByID(ctx, taskID)
+	if err != nil {
+		return nil, models.ErrGetTaskByID.Wrap(err)
+	}
+	if task.Type != models.TaskTypeLongAnswer {
+		return nil, models.ErrIncorrectTaskType.WrapWithComment(nil, "only long_answer tasks have mentor reviews")
+	}
+
+	dbRev, err := e.store.GetLastMentorReview(ctx, userID, taskID, courseID)
+	if err != nil {
+		return nil, models.ErrDBGetLastMentorReview.Wrap(err)
+	}
+
+	var mentorResp models.TaskHistoryPayload
+	if len(dbRev.GotResponse) > 0 && string(dbRev.GotResponse) != "null" {
+		if err := json.Unmarshal(dbRev.GotResponse, &mentorResp); err != nil {
+			return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "mentor history response")
+		}
+	}
+
+	return &models.MentorReview{
+		MentorID:       dbRev.MentorID,
+		Status:         dbRev.Status,
+		IsCorrect:      dbRev.IsCorrect,
+		CheckedAt:      dbRev.CreatedAt,
+		MentorResponse: mentorResp,
+	}, nil
+}
+
+func (e *Engine) GetInternHistoryTasks(ctx context.Context, token string, courseID int64, taskType models.TaskType) ([]int64, error) {
+	internID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, internID, courseID, models.RoleTypeIntern); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
+	} else if !ok {
+		return nil, models.ErrUserNotEnrolled
+	}
+
+	taskIDs, err := e.store.GetInternHistoryTasks(ctx, internID, courseID, string(taskType))
+	if err != nil {
+		return nil, models.ErrDBGetInternHistoryTasks.Wrap(err)
+	}
+
+	if taskIDs == nil {
+		taskIDs = make([]int64, 0)
+	}
+
+	return taskIDs, nil
+}
+
+func (e *Engine) GetMentorHistoryTasks(ctx context.Context, token string, courseID, internID int64) ([]int64, error) {
+	mentorID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, mentorID, courseID, models.RoleTypeMentor); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
+	} else if !ok {
+		return nil, models.ErrAccessDenied
+	}
+
+	if ok, err := e.store.IsUserOnCourseByRole(ctx, internID, courseID, models.RoleTypeIntern); err != nil {
+		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as target intern")
+	} else if !ok {
+		return nil, models.ErrUserNotEnrolled
+	}
+
+	if ok, err := e.store.AreAllInternsAttachedToMentor(ctx, courseID, mentorID, []int64{internID}); err != nil {
+		return nil, models.ErrDBCheckAllInternsAttachToMentor.Wrap(err)
+	} else if !ok {
+		return nil, models.ErrInternNotAttachedToMentor
+	}
+
+	taskIDs, err := e.store.GetMentorHistoryTasks(ctx, internID, courseID, mentorID)
+	if err != nil {
+		return nil, models.ErrDBGetMentorHistoryTasks.Wrap(err)
+	}
+
+	if taskIDs == nil {
+		taskIDs = make([]int64, 0)
+	}
+
+	return taskIDs, nil
+}
+
+func (e *Engine) GetTaskHistory(ctx context.Context, token string, courseID, taskID, internID int64) ([]models.HistoryItem, error) {
+
+	requestingUserID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	task, err := e.store.GetTaskByID(ctx, taskID)
+	if err != nil {
+		return nil, models.ErrGetTaskByID.Wrap(err)
+	}
+
+	dbHistory, err := e.store.GetTaskHistory(ctx, internID, taskID, courseID, requestingUserID)
+	if err != nil {
+		return nil, models.ErrDBGetTaskHistory.Wrap(err)
+	}
+
+	if len(dbHistory) == 0 {
+		return nil, models.ErrAccessDenied
+	}
+
+	resultItems := make([]models.HistoryItem, 0, len(dbHistory))
+
+	for _, row := range dbHistory {
+		item := models.HistoryItem{
+			HistoryID: row.HistoryID,
+			UserID:    row.UserID,
+			AuthorID:  row.AuthorID,
+			Status:    row.Status,
+			IsCorrect: row.IsCorrect,
+			CreatedAt: row.CreatedAt,
+		}
+
+		if row.AuthorID != nil && *row.AuthorID != row.UserID {
+			item.IsMentorEntry = true
+		}
+
+		if item.IsMentorEntry {
+			var mentorData models.TaskHistoryPayload
+			if err := json.Unmarshal(row.GotAnswer, &mentorData); err != nil {
+				return nil, models.ErrFailedUnmarshal.WrapWithComment(err, "history mentor payload")
+			}
+			item.ParsedPayload = mentorData
+		} else {
+			if item.ParsedPayload, err = e.unmarshelTaskAnswer(task.Type, row.GotAnswer); err != nil {
+				return nil, err
+			}
+		}
+
+		resultItems = append(resultItems, item)
+	}
+
+	return resultItems, nil
+}

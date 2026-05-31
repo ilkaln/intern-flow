@@ -98,6 +98,20 @@ const (
 		DELETE FROM course_mentor_interns 
 		WHERE course_id = $1 AND mentor_id = $2;
 	`
+
+	getMentorInternsQuery string = `
+		SELECT cmi.intern_id, u.name AS intern_name, u.surname AS intern_surname
+		FROM course_mentor_interns cmi
+		LEFT JOIN users u ON cmi.intern_id = u.user_id
+		WHERE cmi.course_id = $1 AND cmi.mentor_id = $2
+		ORDER BY intern_name ASC;
+	`
+
+	areAllUsersAttachedToMentorQuery string = `
+		SELECT COUNT(*) 
+		FROM course_mentor_interns
+		WHERE course_id = $1 AND mentor_id = $2 AND intern_id = ANY($3);
+	`
 )
 
 func (s *Storage) SetUserCourseRole(ctx context.Context, role *models.UserRole, userID int64) error {
@@ -323,4 +337,41 @@ func (s *Storage) DetachAllInternsFromMentor(ctx context.Context, courseID, ment
 		return models.ErrDatabaseRequest.Wrap(err)
 	}
 	return nil
+}
+
+func (s *Storage) GetMentorInterns(ctx context.Context, courseID, mentorID int64) ([]models.MentorInternItem, error) {
+	rows, err := s.db.QueryContext(ctx, getMentorInternsQuery, courseID, mentorID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	var interns []models.MentorInternItem
+	for rows.Next() {
+		var item models.MentorInternItem
+		if err := rows.Scan(&item.InternID, &item.InternName); err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+		interns = append(interns, item)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return interns, nil
+}
+
+func (s *Storage) AreAllInternsAttachedToMentor(ctx context.Context, courseID, mentorID int64, internIDs []int64) (bool, error) {
+	if len(internIDs) == 0 {
+		return true, nil
+	}
+
+	var count int
+	err := s.db.QueryRowContext(ctx, areAllUsersAttachedToMentorQuery, courseID, mentorID, internIDs).Scan(&count)
+	if err != nil {
+		return false, models.ErrScanObject.Wrap(err)
+	}
+
+	return count == len(internIDs), nil
 }

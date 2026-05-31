@@ -307,6 +307,9 @@ var (
 	ErrDBCheckAllTasksBelongToCourse = &AppError{
 		Code: "failed to check all task to belong to course in database",
 	}
+	ErrDBCheckAllInternsAttachToMentor = &AppError{
+		Code: "failed to check all interns to attach to mentor in database",
+	}
 )
 
 // EDU-USERS
@@ -349,6 +352,10 @@ var (
 	ErrCheckRole = &AppError{
 		Code: "failed to check user role",
 	}
+
+	ErrDBGetMentorInterns = &AppError{
+		Code: "failed to get mentot's interns",
+	}
 )
 
 var (
@@ -378,6 +385,9 @@ var (
 	ErrDBDetachInternsFromMentor = &AppError{
 		Code:    "failed to detach interns from mentor in database",
 		Message: "Ошибка назначения роли на курсе",
+	}
+	ErrInternNotAttachedToMentor = &AppError{
+		Code: "intern_not_attached_to_mentor",
 	}
 )
 
@@ -468,8 +478,39 @@ var (
 )
 
 var (
+	ErrDBGetMentorTasksForReview = &AppError{
+		Code: "failed to get tasks for review from database",
+	}
+)
+
+var (
 	ErrDBGetLastAnswer = &AppError{
 		Code: "failed to get last task answer",
+	}
+	ErrDBSaveMentorReview = &AppError{
+		Code: "failed to save mentor review",
+	}
+	ErrDBGetLastMentorReview = &AppError{
+		Code: "failed to get last mentor review",
+	}
+	ErrDBGetInternHistoryTasks = &AppError{
+		Code: "failed to get intern history tasks",
+	}
+	ErrDBGetMentorHistoryTasks = &AppError{
+		Code: "failed to get mentor history tasks",
+	}
+	ErrDBGetTaskHistory = &AppError{
+		Code: "failed to get task history",
+	}
+)
+
+var (
+	ErrInvalidReviewStatus = &AppError{
+		Code:    "invalid_review_status",
+		Message: "Ментор может перевести задачу только в статус completed или needs_updates",
+	}
+	ErrIncorrectTaskType = &AppError{
+		Code: "incorrect task type",
 	}
 )
 

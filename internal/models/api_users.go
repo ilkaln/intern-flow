@@ -39,11 +39,11 @@ var (
 
 type GetUserProfileReq struct {
 	SessionToken  string `json:"session_token"`
-	RequestUserID int64  `json:"request_user_ID"`
+	RequestUserID int64  `json:"request_user_id"`
 }
 
 type GetUserProfileResp struct {
-	RequestUserID int64  `json:"request_user_ID"`
+	RequestUserID int64  `json:"request_user_id"`
 	Name          string `json:"name"`
 	Surname       string `json:"surname"`
 	Username      string `json:"username"`
@@ -79,5 +79,5 @@ type DeleteUserResp struct {
 
 var (
 	MessageSucessUpdateUserData string = "Данные пользователя успешно обновлены!"
-	MessageSucessDeleteUser string = "Аккаунт пользователя успешно удален!"
+	MessageSucessDeleteUser     string = "Аккаунт пользователя успешно удален!"
 )

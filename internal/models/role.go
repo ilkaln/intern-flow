@@ -28,3 +28,9 @@ type InviteCode struct {
 	ExpiresAt       time.Time `json:"expires_at"`
 	ActivationsLeft int       `json:"activations_left"`
 }
+
+type MentorInternItem struct {
+	InternID      int64  `json:"intern_id"`
+	InternName    string `json:"intern_name"`
+	InternSurname string `json:"intern_surname"`
+}
