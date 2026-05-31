@@ -3,6 +3,27 @@ package models
 // GLOBAL
 
 var (
+	ErrReadFile = &AppError{
+		Code: "failed to read SQL file",
+	}
+	ErrExecScript = &AppError{
+		Code: "failed to execute SQL script",
+	}
+	ErrConnectPrimaryPostgresInstance = &AppError{
+		Code: "failed to connect to the primary postgres instance for verification",
+	}
+	ErrExecExistenceQuery = &AppError{
+		Code: "error executing database existence query",
+	}
+	ErrAlreadyExists = &AppError{
+		Code: "database already exists. Operation aborted to protect active records",
+	}
+	ErrCreationDatabase = &AppError{
+		Code: "database creation failed",
+	}
+)
+
+var (
 	ErrOpenConnection = &AppError{
 		Code: "failed to open database connection",
 	}

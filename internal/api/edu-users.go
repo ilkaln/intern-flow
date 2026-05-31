@@ -6,6 +6,8 @@ import (
 	"net/http"
 )
 
+// 23
+
 // FOR USER ABOUT EDU
 // INTERN
 func (s *Server) GetInternCoursesHandler(w http.ResponseWriter, r *http.Request) {

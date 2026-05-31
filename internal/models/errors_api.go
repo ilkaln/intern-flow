@@ -2,10 +2,17 @@ package models
 
 // Global
 
+var ErrListenAndServe = &AppError{
+	Code: "failed to begin listen and serve",
+}
+
 var (
+	ErrInternalServer = &AppError{
+		Code: "internal server panic caught",
+	}
 	ErrBadRequest = &AppError{
 		Code:    "bad_request",
-		Message: "Get invalid JSON format",
+		Message: "get invalid JSON format",
 	}
 )
 

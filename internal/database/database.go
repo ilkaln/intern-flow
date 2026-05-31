@@ -2,8 +2,10 @@ package database
 
 import (
 	"database/sql"
+	"fmt"
 	internflow "intern-flow/db_migrations"
 	"intern-flow/internal/models"
+	"os"
 	"time"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -20,11 +22,18 @@ const (
 	MaxConnIdleTime           time.Duration = 3 * time.Minute
 )
 
+const existsQuery string = `
+	SELECT EXISTS(
+		SELECT datname 
+		FROM pg_catalog.pg_database 
+		WHERE datname = $1
+	);`
+
 type Storage struct {
 	db *sql.DB
 }
 
-func InitStorage(dataSourceName string) (*Storage, error) {
+func NewStorage(dataSourceName string) (*Storage, error) {
 
 	db, err := sql.Open(DriverName, dataSourceName)
 	if err != nil {
@@ -37,10 +46,15 @@ func InitStorage(dataSourceName string) (*Storage, error) {
 	db.SetConnMaxIdleTime(MaxConnIdleTime)
 
 	if err := db.Ping(); err != nil {
+		db.Close()
 		return nil, models.ErrPing.Wrap(err)
 	}
 
 	return &Storage{db: db}, nil
+}
+
+func (s *Storage) DB() *sql.DB {
+	return s.db
 }
 
 func (s *Storage) CloseStorage() error {
@@ -59,13 +73,51 @@ func (s *Storage) RunMigrations() error {
 		return models.ErrCreateMigrationDatabaseDriver.Wrap(err)
 	}
 
-	migtator, err := migrate.NewWithInstance("iofs", sourceDriver, "postgres", dbDriver)
+	migrator, err := migrate.NewWithInstance("iofs", sourceDriver, "postgres", dbDriver)
 	if err != nil {
 		return models.ErrInitMigrations.Wrap(err)
 	}
 
-	if err := migtator.Up(); err != nil && err != migrate.ErrNoChange {
+	if err := migrator.Up(); err != nil && err != migrate.ErrNoChange {
 		return models.ErrRunMigrations.Wrap(err)
+	}
+
+	return nil
+}
+
+func (s *Storage) ExecuteSQLFile(fillPath string) error {
+	content, err := os.ReadFile(fillPath)
+	if err != nil {
+		return models.ErrReadFile.Wrap(err)
+	}
+
+	if _, err = s.db.Exec(string(content)); err != nil {
+		return models.ErrExecScript.Wrap(err)
+	}
+	return nil
+}
+
+func EnsureDatabaseExists(hostURL string, dbName string) error {
+	systemDB, err := sql.Open("postgres", hostURL+"&dbname=postgres")
+	if err != nil {
+		return models.ErrConnectPrimaryPostgresInstance.Wrap(err)
+	}
+	defer systemDB.Close()
+
+	var exists bool
+
+	err = systemDB.QueryRow(existsQuery, dbName).Scan(&exists)
+	if err != nil {
+		return models.ErrExecExistenceQuery.Wrap(err)
+	}
+
+	if exists {
+		return models.ErrAlreadyExists
+	}
+
+	_, err = systemDB.Exec(fmt.Sprintf("CREATE DATABASE %s", dbName))
+	if err != nil {
+		return models.ErrCreationDatabase.Wrap(err)
 	}
 
 	return nil
