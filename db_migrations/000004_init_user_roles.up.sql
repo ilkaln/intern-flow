@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS course_users (
     course_id BIGINT REFERENCES courses(course_id) ON DELETE CASCADE,
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
     user_role user_role_enum,
-    PRIMARY KEY (course_id, user_id)
+    PRIMARY KEY (course_id, user_id, user_role)
 );
 
 CREATE TABLE IF NOT EXISTS course_mentor_interns (

@@ -663,8 +663,10 @@ func (e *Engine) GetTaskHistory(ctx context.Context, token string, courseID, tas
 			}
 			item.ParsedPayload = mentorData
 		} else {
-			if item.ParsedPayload, err = e.unmarshelTaskAnswer(task.Type, row.GotAnswer); err != nil {
-				return nil, err
+			if len(row.GotAnswer) != 0 {
+				if item.ParsedPayload, err = e.unmarshelTaskAnswer(task.Type, row.GotAnswer); err != nil {
+					return nil, err
+				}
 			}
 		}
 

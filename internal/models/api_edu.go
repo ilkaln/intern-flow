@@ -270,6 +270,26 @@ type GetCreatedCoursesResp struct {
 	CreatedCourses []CourseProgress `json:"created_courses"`
 }
 
+// CREATED TASKS
+
+type GetCreatedTasksReq struct {
+	SessionToken string `json:"session_token"`
+}
+
+type GetCreatedTasksResp struct {
+	CreatedTasks []TaskInfo `json:"created_tasks"`
+}
+
+// CREATED TRACKS
+
+type GetCreatedTracksReq struct {
+	SessionToken string `json:"session_token"`
+}
+
+type GetCreatedTracksResp struct {
+	CreatedTracks []TrackInfo `json:"created_tracks"`
+}
+
 // ROLES SET / REMOVE
 
 type SetUserCourseRoleReq struct {

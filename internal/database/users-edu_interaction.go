@@ -7,6 +7,24 @@ import (
 )
 
 const (
+	getCreatedTasksQuery string = `
+		SELECT task_id, creator_id, name, description, type, time_limit, creation_time
+		FROM tasks
+		WHERE creator_id = $1;
+	`
+
+	getCreatedTracksQuery string = `
+		SELECT track_id, creator_id, name, description, creation_time
+		FROM tracks
+		WHERE creator_id = $1;
+	`
+
+	// getCreatedCoursesQuery string = `
+	// 	SELECT course_id, creator_id, name, description, creation_time
+	// 	FROM course
+	// 	WHERE creator_id = $1;
+	// `
+
 	setUserCourseRoleQuery string = `
 		INSERT INTO course_users (course_id, user_id, user_role) 
 		VALUES ($1, $2, $3);
@@ -19,7 +37,7 @@ const (
 	`
 
 	updateUserRoleCourseQuery string = `
-		INSERT INTO course_users_role (course_id, user_id, user_role)
+		INSERT INTO course_users (course_id, user_id, user_role)
 		VALUES ($1, $2, $3)
 		ON CONFLICT (course_id, user_id, user_role) 
 		DO NOTHING
@@ -113,6 +131,74 @@ const (
 		WHERE course_id = $1 AND mentor_id = $2 AND intern_id = ANY($3);
 	`
 )
+
+func (s *Storage) GetCreatedTasks(ctx context.Context, userID int64) ([]models.TaskInfo, error) {
+	rows, err := s.db.QueryContext(ctx, getCreatedTasksQuery, userID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	var tasks []models.TaskInfo
+
+	for rows.Next() {
+		var ti models.TaskInfo
+
+		err := rows.Scan(
+			&ti.TaskID,
+			&ti.CreatorID,
+			&ti.Name,
+			&ti.Description,
+			&ti.Type,
+			&ti.TimeLimit,
+			&ti.CreationTime,
+		)
+		if err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+
+		tasks = append(tasks, ti)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return tasks, nil
+}
+
+func (s *Storage) GetCreatedTracks(ctx context.Context, userID int64) ([]models.TrackInfo, error) {
+	rows, err := s.db.QueryContext(ctx, getCreatedTracksQuery, userID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	var tracks []models.TrackInfo
+
+	for rows.Next() {
+		var ti models.TrackInfo
+
+		err := rows.Scan(
+			&ti.TrackID,
+			&ti.CreatorID,
+			&ti.Name,
+			&ti.Description,
+			&ti.CreationTime,
+		)
+		if err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+
+		tracks = append(tracks, ti)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return tracks, nil
+}
 
 func (s *Storage) SetUserCourseRole(ctx context.Context, role *models.UserRole, userID int64) error {
 	if _, err := s.db.ExecContext(ctx, setUserCourseRoleQuery, role.CourseID, userID, role.Role); err != nil {
@@ -349,7 +435,7 @@ func (s *Storage) GetMentorInterns(ctx context.Context, courseID, mentorID int64
 	var interns []models.MentorInternItem
 	for rows.Next() {
 		var item models.MentorInternItem
-		if err := rows.Scan(&item.InternID, &item.InternName); err != nil {
+		if err := rows.Scan(&item.InternID, &item.InternName, &item.InternSurname); err != nil {
 			return nil, models.ErrScanObject.Wrap(err)
 		}
 		interns = append(interns, item)

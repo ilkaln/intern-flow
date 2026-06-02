@@ -5,6 +5,56 @@ import (
 	"intern-flow/internal/models"
 )
 
+func (e *Engine) GetCreatedTasks(ctx context.Context, token string) ([]models.TaskInfo, error) {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
+		return nil, models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return nil, models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return nil, models.ErrAccessDenied
+		}
+	}
+
+	tasks, err := e.store.GetCreatedTasks(ctx, userID)
+	if err != nil {
+		return nil, models.ErrDBGetCreatedTasks.Wrap(err)
+	}
+
+	return tasks, nil
+}
+
+func (e *Engine) GetCreatedTracks(ctx context.Context, token string) ([]models.TrackInfo, error) {
+
+	userID, err := e.ValidateSession(token)
+	if err != nil {
+		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
+		return nil, models.ErrCheckRole.Wrap(err)
+	} else if !ok {
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return nil, models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return nil, models.ErrAccessDenied
+		}
+	}
+
+	tracks, err := e.store.GetCreatedTracks(ctx, userID)
+	if err != nil {
+		return nil, models.ErrDBGetCreatedTracks.Wrap(err)
+	}
+
+	return tracks, nil
+}
+
 // FOR USER ABOUT EDU
 // INTERN
 func (e *Engine) GetInternCoursesWithProgress(ctx context.Context, token string) ([]models.InternCourseProgress, error) {

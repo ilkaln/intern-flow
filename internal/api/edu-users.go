@@ -6,7 +6,55 @@ import (
 	"net/http"
 )
 
-// 23
+// 25
+
+// SIMPLE GETTERS FOR CREATED TASKS AND TRACKS
+
+func (s *Server) GetCreatedTasksHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetCreatedTasksReq
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	tasks, err := s.engine.GetCreatedTasks(r.Context(), req.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetCreatedTasks.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetCreatedTasksResp{CreatedTasks: tasks})
+}
+
+func (s *Server) GetCreatedTracksHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetCreatedTracksReq
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	tracks, err := s.engine.GetCreatedTracks(r.Context(), req.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetCreatedTracks.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetCreatedTracksResp{CreatedTracks: tracks})
+}
 
 // FOR USER ABOUT EDU
 // INTERN

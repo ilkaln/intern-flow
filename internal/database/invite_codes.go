@@ -12,7 +12,7 @@ import (
 const (
 	addInviteCodeQuery string = `
 		INSERT INTO invite_codes (code, creator_id, course_id, target_role, expires_at, activations_left)
-		VALUES ($1, $2, $3, $4, $5);
+		VALUES ($1, $2, $3, $4, $5, $6);
 	`
 
 	deleteInviteCodeQuery string = `

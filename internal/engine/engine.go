@@ -15,6 +15,8 @@ const (
 	cleanupInviteCodeContextTimeout = 10 * time.Second
 )
 
+const storagePath string = "./uploads"
+
 type Session struct {
 	userID          int64
 	timeLastRequest time.Time
@@ -31,8 +33,9 @@ type Engine struct {
 
 func NewEngine(store *database.Storage) *Engine {
 	newEngine := Engine{
-		store:    store,
-		sessions: map[string]Session{},
+		store:           store,
+		sessions:        map[string]Session{},
+		fileStoragePath: storagePath,
 	}
 
 	go newEngine.startSessionCleaner()

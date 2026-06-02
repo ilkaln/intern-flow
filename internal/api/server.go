@@ -44,6 +44,10 @@ func (s *Server) InitRoutes() http.Handler {
 
 	mux := http.NewServeMux()
 
+	// ADMIN
+	mux.HandleFunc("/api/v1/admin/set", s.SetAdmin)
+	//mux.HandleFunc("/api/v1/admin/unset", s.RemoveAdmin)
+
 	// AUTH & USER
 	mux.HandleFunc("/api/v1/users/auth/register", s.RegisterHandler)
 	mux.HandleFunc("/api/v1/users/auth/login", s.LoginHandler)
@@ -55,7 +59,7 @@ func (s *Server) InitRoutes() http.Handler {
 
 	// FILES
 	mux.HandleFunc("POST /api/v1/files/upload", s.UploadFileHandler)
-	mux.HandleFunc("GET /api/v1/files/download", s.DownloadFileHandler)
+	mux.HandleFunc("GET /api/v1/files/download/{id}", s.DownloadFileHandler)
 
 	// INVITE CODES
 	mux.HandleFunc("/api/v1/invites/create", s.InviteCodeGenerationHandler)
@@ -108,6 +112,9 @@ func (s *Server) InitRoutes() http.Handler {
 	mux.HandleFunc("/api/v1/users-edu/get/mentor/courses", s.GetMentoringCoursesHandler)
 	mux.HandleFunc("/api/v1/users-edu/get/spectator/courses", s.GetSpectatingCoursesHandler)
 	mux.HandleFunc("/api/v1/users-edu/get/admin/courses", s.GetCreatingCoursesHandler)
+
+	mux.HandleFunc("/api/v1/users-edu/get/created-tracks", s.GetCreatedTracksHandler)
+	mux.HandleFunc("/api/v1/users-edu/get/created-tasks", s.GetCreatedTasksHandler)
 
 	mux.HandleFunc("/api/v1/users-edu/get/course/tracks", s.GetCourseTracksStatsHandler)
 	mux.HandleFunc("/api/v1/users-edu/get/track/tasks", s.GetTrackTasksStatsHandler)

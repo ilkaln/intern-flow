@@ -75,15 +75,7 @@ func (s *Server) DownloadFileHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	pathParts := strings.Split(r.URL.Path, "/")
-
-	fileID, err := strconv.ParseInt(pathParts[len(pathParts)-1], 10, 64)
-	if err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
-		return
-	}
+	fileID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 
 	fileMetadata, err := s.engine.GetFileMetadata(r.Context(), token, fileID)
 	if err != nil {

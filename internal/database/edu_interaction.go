@@ -12,14 +12,15 @@ import (
 
 const (
 	areAllTasksBelongToCourseQuery string = `
-		SELECT COUNT(DISTINCT tt.task_id)
-		FROM track_tasks tt
-		JOIN courses c ON c.track_id = tt.track_id -- предполагаем такую связь трека и курса
-		WHERE c.course_id = $1 AND tt.task_id = ANY($2::BIGINT[]);
-	`
+        SELECT COUNT(DISTINCT tt.task_id)
+        FROM track_tasks tt
+        JOIN course_tracks ct ON ct.track_id = tt.track_id 
+        WHERE ct.course_id = $1 AND tt.task_id = ANY($2::BIGINT[]);
+    `
+	
 	// addTaskToTrackQuery string = `
-	// 	INSERT INTO tasks_track (track_id, task_id, position)
-	// 	VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM tasks_track WHERE track_id = $1), -1) + 1);
+	// 	INSERT INTO track_tasks (track_id, task_id, position)
+	// 	VALUES ($1, $2, COALESCE((SELECT MAX(position) FROM track_tasks WHERE track_id = $1), -1) + 1);
 	// `
 
 	maxTaskPositionQuery string = `
@@ -47,12 +48,12 @@ const (
 	`
 
 	removeTaskFromTrackByIDQuery string = `
-		DELETE FROM tasks_track 
+		DELETE FROM track_tasks 
 		WHERE track_id = $1 AND task_id = $2;
 	`
 
 	removeTaskFromTrackByPositionQuery string = `
-		DELETE FROM tasks_track 
+		DELETE FROM track_tasks 
 		WHERE track_id = $1 AND position = $2;
 	`
 
@@ -62,13 +63,13 @@ const (
 	`
 
 	reorderTasksTrackQuery string = `
-		UPDATE tasks_track
+		UPDATE track_tasks
 		SET position = position - 1
 		WHERE track_id = $1 AND position > $2;
 	`
 
 	// swapTasksTrackQuery string = `
-	// 	UPDATE tasks_track
+	// 	UPDATE track_tasks
 	// 	SET position = CASE
 	// 		WHEN position = $2 THEN $3
 	// 		WHEN position = $3 THEN $2
@@ -260,7 +261,7 @@ func (s *Storage) RemoveTaskFromTrackByID(ctx context.Context, trackID, taskID i
 	defer tx.Rollback()
 
 	var position int
-	err = tx.QueryRowContext(ctx, "SELECT position FROM tasks_track WHERE track_id = $1 AND task_id = $2", trackID, taskID).Scan(&position)
+	err = tx.QueryRowContext(ctx, "SELECT position FROM track_tasks WHERE track_id = $1 AND task_id = $2", trackID, taskID).Scan(&position)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil

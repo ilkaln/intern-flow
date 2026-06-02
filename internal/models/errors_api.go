@@ -79,6 +79,12 @@ var (
 	}
 )
 
+var (
+	ErrSetAdmin = &AppError{
+		Code: "failed to set admin",
+	}
+)
+
 // ATTACH / DETACH MENTOR INTERN
 
 var (
@@ -195,6 +201,15 @@ var (
 )
 
 // Getting EDU
+
+var (
+	ErrGetCreatedTasks = &AppError{
+		Code: "failed to get created tasks",
+	}
+	ErrGetCreatedTracks = &AppError{
+		Code: "failed to get created tracks",
+	}
+)
 
 var (
 	ErrGetInternCourses = &AppError{

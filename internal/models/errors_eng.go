@@ -326,6 +326,15 @@ var (
 )
 
 var (
+	ErrDBGetCreatedTasks = &AppError{
+		Code: "failed to get created tasks from database",
+	}
+	ErrDBGetCreatedTracks = &AppError{
+		Code: "failed to get created tracks from database",
+	}
+)
+
+var (
 	ErrGetCourseUsersByRole = &AppError{
 		Code: "failed to get users from course by role",
 	}
@@ -388,6 +397,12 @@ var (
 	}
 	ErrInternNotAttachedToMentor = &AppError{
 		Code: "intern_not_attached_to_mentor",
+	}
+)
+
+var (
+	ErrDBSetAdmin = &AppError{
+		Code: "failed to set admin in database",
 	}
 )
 

@@ -19,7 +19,11 @@ func (e *Engine) CreateTask(ctx context.Context, token string, task *models.Task
 	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
 		return 0, models.ErrCheckRole.Wrap(err)
 	} else if !ok {
-		return 0, models.ErrAccessDenied
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return 0, models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return 0, models.ErrAccessDenied
+		}
 	}
 
 	task.TaskID, err = crypto.GenerateUniqueID()
@@ -153,7 +157,11 @@ func (e *Engine) CreateTrack(ctx context.Context, token string, track *models.Tr
 	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
 		return 0, models.ErrCheckRole.Wrap(err)
 	} else if !ok {
-		return 0, models.ErrAccessDenied
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return 0, models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return 0, models.ErrAccessDenied
+		}
 	}
 
 	track.TrackID, err = crypto.GenerateUniqueID()
@@ -233,7 +241,11 @@ func (e *Engine) DeleteTrack(ctx context.Context, token string, trackID int64) e
 	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
 		return models.ErrCheckRole.Wrap(err)
 	} else if !ok {
-		return models.ErrAccessDenied
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return models.ErrAccessDenied
+		}
 	}
 
 	track, err := e.store.GetTrackByID(ctx, trackID)
@@ -349,7 +361,11 @@ func (e *Engine) AddTaskToTrack(ctx context.Context, token string, trackID, task
 	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
 		return models.ErrCheckRole.Wrap(err)
 	} else if !ok {
-		return models.ErrAccessDenied
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return models.ErrAccessDenied
+		}
 	}
 
 	track, err := e.store.GetTrackByID(ctx, trackID)
@@ -402,7 +418,11 @@ func (e *Engine) RemoveTaskFromTrackByID(ctx context.Context, token string, trac
 	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
 		return models.ErrCheckRole.Wrap(err)
 	} else if !ok {
-		return models.ErrAccessDenied
+		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
+			return models.ErrCheckAdmin.Wrap(err)
+		} else if !ok {
+			return models.ErrAccessDenied
+		}
 	}
 
 	track, err := e.store.GetTrackByID(ctx, trackID)

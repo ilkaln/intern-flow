@@ -18,7 +18,7 @@ const (
 type CorrectAnsStatus string
 
 const (
-	IndefiniteAns     CorrectAnsStatus = "indifinite"
+	IndefiniteAns     CorrectAnsStatus = "indefinite"
 	CorrectAns        CorrectAnsStatus = "correct_answer"
 	PartiallyWrongAns CorrectAnsStatus = "partially_wrong_answer"
 	WrongAns          CorrectAnsStatus = "wrong_answer"

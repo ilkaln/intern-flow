@@ -81,6 +81,14 @@ type Track struct {
 	CreationTime time.Time    `json:"creation_time"`
 }
 
+type TrackInfo struct {
+	TrackID      int64     `json:"track_id"`
+	CreatorID    int64     `json:"creator_id"`
+	Name         string    `json:"name"`
+	Description  string    `json:"descriprion"`
+	CreationTime time.Time `json:"creation_time"`
+}
+
 type Course struct {
 	CourseID     int64        `json:"course_id"`
 	CreatorID    int64        `json:"creator_id"`
