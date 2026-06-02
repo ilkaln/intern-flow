@@ -29,6 +29,7 @@
 config.local.json
 
 # Project files
+*_test.go
 uploads
 client_api_test
 frontend.html
