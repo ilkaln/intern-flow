@@ -1,9 +1,12 @@
 package api
 
 import (
+	"fmt"
 	"intern-flow/internal/engine"
 	"intern-flow/internal/models"
 	"net/http"
+	"reflect"
+	"strings"
 	"time"
 )
 
@@ -46,7 +49,7 @@ func (s *Server) InitRoutes() http.Handler {
 
 	// ADMIN
 	mux.HandleFunc("/api/v1/admin/set", s.SetAdmin)
-	//mux.HandleFunc("/api/v1/admin/unset", s.RemoveAdmin)
+	mux.HandleFunc("/api/v1/admin/unset", s.UnsetAdmin)
 
 	// AUTH & USER
 	mux.HandleFunc("/api/v1/users/auth/register", s.RegisterHandler)
@@ -56,10 +59,13 @@ func (s *Server) InitRoutes() http.Handler {
 	mux.HandleFunc("/api/v1/users/profile/update", s.UpdateUserProfileHeandler)
 	mux.HandleFunc("/api/v1/users/profile/update-password", s.UpdateUserPasswordHeandler)
 	mux.HandleFunc("/api/v1/users/auth/delete", s.DeleteUserHeandler)
+	mux.HandleFunc("/api/v1/users/get/role-status", s.GetRolesStatusHandler)
 
 	// FILES
 	mux.HandleFunc("POST /api/v1/files/upload", s.UploadFileHandler)
 	mux.HandleFunc("GET /api/v1/files/download/{id}", s.DownloadFileHandler)
+	mux.HandleFunc("/api/v1/files/get/metadata", s.GetFileMetadataHandler)
+	mux.HandleFunc("/api/v1/files/get/my-metadata", s.GetMyFilesMetadataHandler)
 
 	// INVITE CODES
 	mux.HandleFunc("/api/v1/invites/create", s.InviteCodeGenerationHandler)
@@ -125,6 +131,7 @@ func (s *Server) InitRoutes() http.Handler {
 
 	mux.HandleFunc("/api/v1/users-edu/set/user/role", s.SetCourseRoleHandler)
 	mux.HandleFunc("/api/v1/users-edu/unset/user/role", s.RemoveCourseRoleHandler)
+	mux.HandleFunc("/api/v1/users-edu/become-intern/course", s.BecomeCourseInternHandler)
 	mux.HandleFunc("/api/v1/users-edu/leave/course", s.LeaveCourseRoleHandler)
 
 	mux.HandleFunc("/api/v1/users-edu/attach/interns-mentor/intern-ids/mentor-id", s.AttachInternsToMentorHandler)
@@ -159,4 +166,97 @@ func (s *Server) InitRoutes() http.Handler {
 	handler = s.corsMiddleware(handler)
 
 	return handler
+}
+
+func GetExpectedFields(input interface{}) []string {
+	t := reflect.TypeOf(input)
+	if t.Kind() == reflect.Ptr {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct {
+		return nil
+	}
+
+	var expected []string
+	for i := 0; i < t.NumField(); i++ {
+		rawTag := t.Field(i).Tag.Get("json")
+		if rawTag == "-" {
+			continue
+		}
+		jsonTag := strings.Split(rawTag, ",")[0]
+		if jsonTag == "" {
+			jsonTag = t.Field(i).Name
+		}
+		expected = append(expected, jsonTag)
+	}
+	return expected
+}
+
+func GetExtraField(errStr string) []string {
+	if strings.HasPrefix(errStr, "json: unknown field") {
+		return []string{strings.Trim(strings.Split(errStr, "\"")[1], "\"")}
+	}
+	return nil
+}
+
+func ValidateMissingFields(input interface{}) []string {
+	var missing []string
+
+	val := reflect.ValueOf(input)
+	if val.Kind() == reflect.Ptr {
+		val = val.Elem()
+	}
+	if val.Kind() != reflect.Struct {
+		return nil
+	}
+
+	typ := val.Type()
+
+	for i := 0; i < val.NumField(); i++ {
+		fieldVal := val.Field(i)
+		fieldType := typ.Field(i)
+
+		rawTag := fieldType.Tag.Get("json")
+		if rawTag == "-" {
+			continue
+		}
+
+		tagParts := strings.Split(rawTag, ",")
+		jsonTag := tagParts[0]
+		if jsonTag == "" {
+			jsonTag = fieldType.Name
+		}
+
+		isOptional := false
+		for _, part := range tagParts[1:] {
+			if part == "omitempty" {
+				isOptional = true
+				break
+			}
+		}
+
+		if reflect.DeepEqual(fieldVal.Interface(), reflect.Zero(fieldVal.Type()).Interface()) {
+			if !isOptional {
+				missing = append(missing, jsonTag)
+			}
+		}
+	}
+
+	return missing
+}
+
+func BuildFieldsComment(expected, missing, extra []string) string {
+	var parts []string
+
+	if len(expected) > 0 {
+		parts = append(parts, fmt.Sprintf("Ожидаемые поля: [%s]", strings.Join(expected, ", ")))
+	}
+	if len(missing) > 0 {
+		parts = append(parts, fmt.Sprintf("Недостающие поля: [%s]", strings.Join(missing, ", ")))
+	}
+	if len(extra) > 0 {
+		parts = append(parts, fmt.Sprintf("Лишние поля: [%s]", strings.Join(extra, ", ")))
+	}
+
+	return strings.Join(parts, "; ")
 }

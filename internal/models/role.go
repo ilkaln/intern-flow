@@ -34,3 +34,9 @@ type MentorInternItem struct {
 	InternName    string `json:"intern_name"`
 	InternSurname string `json:"intern_surname"`
 }
+
+type RolesStatuses struct {
+	IsMentor    bool `json:"is_mentor"`
+	IsSpectator bool `json:"is_spectator"`
+	IsAdmin     bool `json:"is_admin"`
+}

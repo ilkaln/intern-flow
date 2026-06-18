@@ -306,6 +306,15 @@ type RemoveCourseRoleReq struct {
 	Role         RoleType `json:"role"`
 }
 
+type BecomeCourseInternReq struct {
+	SessionToken string `json:"session_token"`
+	CourseID     int64  `json:"course_id"`
+}
+
+type BecomeCourseInternResp struct {
+	Message string `json:"message"`
+}
+
 type LeaveCourseRoleReq struct {
 	SessionToken string   `json:"session_token"`
 	CourseID     int64    `json:"course_id"`

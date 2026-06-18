@@ -22,6 +22,12 @@ const (
 		WHERE file_id = $1;
 	`
 
+	getMyFilesMetadataQuery string = `
+		SELECT file_id, creator_id, name, description, size_bytes, storage_path, uploaded_at
+		FROM files 
+		WHERE creator_id = $1;
+	`
+
 	getFileNamesByIDsQuery string = `
 		SELECT file_id, name 
 		FROM files 
@@ -58,6 +64,41 @@ func (s *Storage) GetFileMetadata(ctx context.Context, fileID int64) (*models.Fi
 	}
 
 	return &fileMetadata, nil
+}
+
+func (s *Storage) GetUserFilesMetadata(ctx context.Context, userID int64) ([]models.FileMetadata, error) {
+	rows, err := s.db.QueryContext(ctx, getMyFilesMetadataQuery, userID)
+	if err != nil {
+		return nil, models.ErrDatabaseRequest.Wrap(err)
+	}
+	defer rows.Close()
+
+	filesMD := make([]models.FileMetadata, 0)
+
+	for rows.Next() {
+		var fileMetadata models.FileMetadata
+
+		err := rows.Scan(
+			&fileMetadata.FileID,
+			&fileMetadata.CreatorID,
+			&fileMetadata.Name,
+			&fileMetadata.Description,
+			&fileMetadata.SizeBytes,
+			&fileMetadata.StoragePath,
+			&fileMetadata.UploadedAt,
+		)
+		if err != nil {
+			return nil, models.ErrScanObject.Wrap(err)
+		}
+
+		filesMD = append(filesMD, fileMetadata)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, models.ErrRowsIteration.Wrap(err)
+	}
+
+	return filesMD, nil
 }
 
 func (s *Storage) GetFileNamesByIDs(ctx context.Context, fileIDs []int64) ([]models.Attachment, error) {

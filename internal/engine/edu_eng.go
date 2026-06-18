@@ -16,14 +16,8 @@ func (e *Engine) CreateTask(ctx context.Context, token string, task *models.Task
 		return 0, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return 0, models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return 0, models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return 0, models.ErrAccessDenied
-		}
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return 0, err
 	}
 
 	task.TaskID, err = crypto.GenerateUniqueID()
@@ -48,10 +42,8 @@ func (e *Engine) UpdateTask(ctx context.Context, token string, task *models.Task
 		return 0, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return 0, models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		return 0, models.ErrAccessDenied
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return 0, err
 	}
 
 	oldTask, err := e.store.GetTaskByID(ctx, task.TaskID)
@@ -77,16 +69,10 @@ func (e *Engine) GetTask(ctx context.Context, token string, taskID int64) (*mode
 		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return nil, models.ErrCheckRole
-	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return nil, models.ErrCheckAdmin
-		} else if !ok {
-			return nil, models.ErrAccessDenied
-		}
+	if err := e.isActiveMentorSpectatorAdmin(ctx, userID); err != nil {
+		return nil, err
 	}
-
+	
 	task, err := e.store.GetTaskByID(ctx, taskID)
 	if err != nil {
 		return nil, models.ErrGetTaskByID.Wrap(err)
@@ -125,10 +111,8 @@ func (e *Engine) DeleteTask(ctx context.Context, token string, taskID int64) err
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		return models.ErrAccessDenied
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return err
 	}
 
 	task, err := e.store.GetTrackByID(ctx, taskID)
@@ -154,14 +138,8 @@ func (e *Engine) CreateTrack(ctx context.Context, token string, track *models.Tr
 		return 0, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return 0, models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return 0, models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return 0, models.ErrAccessDenied
-		}
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return 0, err
 	}
 
 	track.TrackID, err = crypto.GenerateUniqueID()
@@ -190,10 +168,8 @@ func (e *Engine) UpdateTrack(ctx context.Context, token string, track *models.Tr
 		return 0, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return 0, models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		return 0, models.ErrAccessDenied
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return 0, err
 	}
 
 	oldTrack, err := e.store.GetTrackByID(ctx, track.TrackID)
@@ -238,14 +214,8 @@ func (e *Engine) DeleteTrack(ctx context.Context, token string, trackID int64) e
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return models.ErrAccessDenied
-		}
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return err
 	}
 
 	track, err := e.store.GetTrackByID(ctx, trackID)
@@ -271,10 +241,8 @@ func (e *Engine) CreateCourse(ctx context.Context, token string, course *models.
 		return 0, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-		return 0, models.ErrCheckAdmin.Wrap(err)
-	} else if !ok {
-		return 0, models.ErrAccessDenied
+	if err := e.isActiveAdmin(ctx, userID); err != nil {
+		return 0, err
 	}
 
 	course.CourseID, err = crypto.GenerateUniqueID()
@@ -358,14 +326,8 @@ func (e *Engine) AddTaskToTrack(ctx context.Context, token string, trackID, task
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return models.ErrAccessDenied
-		}
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return err
 	}
 
 	track, err := e.store.GetTrackByID(ctx, trackID)
@@ -391,12 +353,8 @@ func (e *Engine) AddTrackToCourse(ctx context.Context, token string, courseID, t
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
-		return models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
-			return err
-		}
+	if err := e.isActiveCourseMentorAdmin(ctx, userID, courseID); err != nil {
+		return err
 	}
 
 	if err := e.store.AddTrackToCourseByPosition(ctx, courseID, trackID, position); err != nil {
@@ -415,14 +373,8 @@ func (e *Engine) RemoveTaskFromTrackByID(ctx context.Context, token string, trac
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		if ok, err := e.store.IsAdmin(ctx, userID); err != nil {
-			return models.ErrCheckAdmin.Wrap(err)
-		} else if !ok {
-			return models.ErrAccessDenied
-		}
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return err
 	}
 
 	track, err := e.store.GetTrackByID(ctx, trackID)
@@ -445,10 +397,9 @@ func (e *Engine) RemoveTaskFromTrackByPosition(ctx context.Context, token string
 	if err != nil {
 		return models.ErrInactiveSession.Wrap(err)
 	}
-	if ok, err := e.store.IsRole(ctx, userID, models.RoleTypeMentor); err != nil {
-		return models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		return models.ErrAccessDenied
+
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return err
 	}
 
 	track, err := e.store.GetTrackByID(ctx, trackID)
@@ -473,12 +424,8 @@ func (e *Engine) RemoveTrackFromCourseByID(ctx context.Context, token string, co
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
-		return models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
-			return err
-		}
+	if err := e.isActiveCourseMentorAdmin(ctx, userID, courseID); err != nil {
+		return err
 	}
 
 	if err := e.store.RemoveTrackFromCourseByID(ctx, courseID, trackID); err != nil {
@@ -494,12 +441,8 @@ func (e *Engine) RemoveTrackFromCourseByPosition(ctx context.Context, token stri
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
-		return models.ErrCheckRole.Wrap(err)
-	} else if !ok {
-		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
-			return err
-		}
+	if err := e.isActiveCourseMentorAdmin(ctx, userID, courseID); err != nil {
+		return err
 	}
 
 	if err := e.store.RemoveTrackFromCourseByPosition(ctx, courseID, position); err != nil {
@@ -517,12 +460,8 @@ func (e *Engine) AddDeadlines(ctx context.Context, token string, courseID int64,
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
-		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
-	} else if !ok {
-		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
-			return err
-		}
+	if err := e.isActiveCourseMentorAdmin(ctx, userID, courseID); err != nil {
+		return err
 	}
 
 	if len(taskIDs) == 0 {
@@ -557,12 +496,8 @@ func (e *Engine) UpdateDeadlines(ctx context.Context, token string, courseID int
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
-		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
-	} else if !ok {
-		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
-			return err
-		}
+	if err := e.isActiveCourseMentorAdmin(ctx, userID, courseID); err != nil {
+		return err
 	}
 
 	if len(taskIDs) == 0 {
@@ -596,13 +531,10 @@ func (e *Engine) DeleteDeadlines(ctx context.Context, token string, courseID int
 		return models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeMentor); err != nil {
-		return models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as mentor")
-	} else if !ok {
-		if err := e.isActiveAdminAndCourseCreator(ctx, userID, courseID); err != nil {
-			return err
-		}
+	if err := e.isActiveCourseMentorAdmin(ctx, userID, courseID); err != nil {
+		return err
 	}
+
 	if len(taskIDs) == 0 {
 		return nil
 	}
@@ -648,13 +580,8 @@ func (e *Engine) GetDeadlines(ctx context.Context, token string, courseID int64,
 		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeIntern); err != nil {
-		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
-	} else if !ok {
-		if err := e.isEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
-			return nil, err
-		}
-		return nil, models.ErrUserNotEnrolled
+	if err := e.isEnrollToCourse(ctx, userID, courseID); err != nil {
+		return nil, err
 	}
 
 	if len(taskIDs) == 0 {
@@ -682,13 +609,8 @@ func (e *Engine) GetCourseDeadlines(ctx context.Context, token string, courseID 
 		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsUserOnCourseByRole(ctx, userID, courseID, models.RoleTypeIntern); err != nil {
-		return nil, models.ErrFindUserOnCourseByRole.WrapWithComment(err, "as intern")
-	} else if !ok {
-		if err := e.isEnrollAsMentorSpectatorAdmin(ctx, userID, courseID); err != nil {
-			return nil, err
-		}
-		return nil, models.ErrUserNotEnrolled
+	if err := e.isEnrollToCourse(ctx, userID, courseID); err != nil {
+		return nil, err
 	}
 
 	deadlines, err := e.store.GetDeadlinesByCourseID(ctx, courseID)

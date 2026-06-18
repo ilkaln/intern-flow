@@ -14,6 +14,9 @@ var (
 		Code:    "bad_request",
 		Message: "get invalid JSON format",
 	}
+	ErrFieldsMismatch = &AppError{
+		Code: "bad_request_fields_mismatch",
+	}
 )
 
 // Registration & Login and Authentication
@@ -69,6 +72,10 @@ var (
 		Code:    "failed to set role",
 		Message: "Ошибка назначения роли на курсе",
 	}
+	ErrBecomeIntern = &AppError{
+		Code:    "failed to bacame intern on course",
+		Message: "Ошибка назначения роли стажера на курсе",
+	}
 	ErrLeaveCourseRole = &AppError{
 		Code:    "failed to leave course by role",
 		Message: "Ошибка отзыва роли на курсе",
@@ -77,11 +84,18 @@ var (
 		Code:    "failed to remove role",
 		Message: "Ошибка отзыва роли на курсе",
 	}
+	ErrGetRolesStatus = &AppError{
+		Code:    "failed to get roles stuses",
+		Message: "Ошибка отзыва роли на курсе",
+	}
 )
 
 var (
 	ErrSetAdmin = &AppError{
 		Code: "failed to set admin",
+	}
+	ErrUnsetAdmin = &AppError{
+		Code: "failed to unset admin",
 	}
 )
 

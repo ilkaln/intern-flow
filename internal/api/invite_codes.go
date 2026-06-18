@@ -74,7 +74,7 @@ func (s *Server) GetUserInviteCodesHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	inviteCodes, err := s.engine.GetUserInviteCodes(r.Context(), getUserInviteCodesReq.SessionToken)
+	inviteCodes, err := s.engine.GetCreatedInviteCodes(r.Context(), getUserInviteCodesReq.SessionToken)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(models.ErrGetUserInviteCodes.Wrap(err))

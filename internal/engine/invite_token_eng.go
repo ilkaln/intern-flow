@@ -11,30 +11,28 @@ const (
 	MinTimeDurationToUpdateLastReqTime = time.Hour
 )
 
-func (e *Engine) ValidateSession(token string) (int64, error) {
-	e.sessionRWMutex.RLock()
-	session, exists := e.sessions[token]
-	e.sessionRWMutex.RUnlock()
+func (e *Engine) isActiveInviteToken(ctx context.Context, code string) error {
+	if ok, err := e.store.IsInviteCode(ctx, code); err != nil {
+		return models.ErrFindInviteToken.Wrap(err)
+	} else if !ok {
+		return models.ErrInviteNotExists
+	}
+	return nil
+}
 
-	if !exists {
-		return 0, models.ErrUnauthorized
+func (e *Engine) fillByNewInviteToken(ctx context.Context, userID int64, invite *models.InviteCode) error {
+	code, err := crypto.GenerateInviteCode(crypto.MinInviteTokenLength)
+	if err != nil {
+		return models.ErrGenerateInviteToken.Wrap(err)
 	}
 
-	now := time.Now()
-	if now.Sub(session.timeLastRequest) > sessionTTL {
-		return 0, models.ErrUnauthorized
-	}
+	invite.Code = code
+	invite.CreatorID = userID
 
-	if now.Sub(session.timeLastRequest) > MinTimeDurationToUpdateLastReqTime {
-		e.sessionRWMutex.Lock()
-		if s, ok := e.sessions[token]; ok {
-			s.timeLastRequest = now
-			e.sessions[token] = s
-		}
-		e.sessionRWMutex.Unlock()
+	if err := e.store.AddInviteCode(ctx, invite); err != nil {
+		return models.ErrAddInviteToken.Wrap(err)
 	}
-
-	return session.userID, nil
+	return nil
 }
 
 func (e *Engine) CreateInvite(ctx context.Context, token string, invite *models.InviteCode) error {
@@ -46,41 +44,22 @@ func (e *Engine) CreateInvite(ctx context.Context, token string, invite *models.
 	if user, err := e.store.GetCourseCreator(ctx, invite.CourseID); err != nil {
 		return models.ErrGetCourseCreator.Wrap(err)
 	} else if user.UserID == userID {
-		code, err := crypto.GenerateInviteCode(crypto.MinInviteTokenLength)
-		if err != nil {
-			return models.ErrGenerateInviteToken.Wrap(err)
+		if err := e.fillByNewInviteToken(ctx, userID, invite); err != nil {
+			return err
+		}
+	} else {
+
+		if invite.TargetRole != models.RoleTypeIntern {
+			return models.ErrAccessDenied
 		}
 
-		invite.Code = code
-		invite.CreatorID = userID
-
-		if err := e.store.AddInviteCode(ctx, invite); err != nil {
-			return models.ErrAddInviteToken.Wrap(err)
+		if err := e.isEnrollAsMentor(ctx, userID, invite.CourseID); err != nil {
+			return err
 		}
 
-		return nil
-	}
-
-	if invite.TargetRole != models.RoleTypeIntern {
-		return models.ErrAccessDenied
-	}
-
-	if userRoleCourse, err := e.store.GetUserRoleCourse(ctx, userID, invite.CourseID); err != nil {
-		return models.ErrGetUserRoleCourse.Wrap(err)
-	} else if *userRoleCourse != models.RoleTypeMentor {
-		return models.ErrAccessDenied
-	}
-
-	code, err := crypto.GenerateInviteCode(crypto.MinInviteTokenLength)
-	if err != nil {
-		return models.ErrGenerateInviteToken.Wrap(err)
-	}
-
-	invite.Code = code
-	invite.CreatorID = userID
-
-	if err := e.store.AddInviteCode(ctx, invite); err != nil {
-		return models.ErrAddInviteToken.Wrap(err)
+		if err := e.fillByNewInviteToken(ctx, userID, invite); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -93,10 +72,8 @@ func (e *Engine) ActivateInvite(ctx context.Context, token, code string) (*model
 		return nil, models.ErrInactiveSession.Wrap(err)
 	}
 
-	if ok, err := e.store.IsInviteCode(ctx, code); err != nil {
-		return nil, models.ErrFindInviteToken.Wrap(err)
-	} else if !ok {
-		return nil, models.ErrInviteNotExists
+	if err := e.isActiveInviteToken(ctx, code); err != nil {
+		return nil, err
 	}
 
 	inviteCode, err := e.store.UseInviteCode(ctx, userID, code)
@@ -108,11 +85,15 @@ func (e *Engine) ActivateInvite(ctx context.Context, token, code string) (*model
 
 }
 
-func (e *Engine) GetUserInviteCodes(ctx context.Context, token string) ([]models.InviteCode, error) {
+func (e *Engine) GetCreatedInviteCodes(ctx context.Context, token string) ([]models.InviteCode, error) {
 
 	userID, err := e.ValidateSession(token)
 	if err != nil {
 		return nil, models.ErrInactiveSession.Wrap(err)
+	}
+
+	if err := e.isActiveMentorAdmin(ctx, userID); err != nil {
+		return nil, err
 	}
 
 	inviteCodes, err := e.store.GetInviteCodesByCreatorID(ctx, userID)

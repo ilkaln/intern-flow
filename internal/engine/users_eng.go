@@ -10,6 +10,32 @@ import (
 	"intern-flow/internal/models"
 )
 
+func (e *Engine) ValidateSession(token string) (int64, error) {
+	e.sessionRWMutex.RLock()
+	session, exists := e.sessions[token]
+	e.sessionRWMutex.RUnlock()
+
+	if !exists {
+		return 0, models.ErrUnauthorized
+	}
+
+	now := time.Now()
+	if now.Sub(session.timeLastRequest) > sessionTTL {
+		return 0, models.ErrUnauthorized
+	}
+
+	if now.Sub(session.timeLastRequest) > MinTimeDurationToUpdateLastReqTime {
+		e.sessionRWMutex.Lock()
+		if s, ok := e.sessions[token]; ok {
+			s.timeLastRequest = now
+			e.sessions[token] = s
+		}
+		e.sessionRWMutex.Unlock()
+	}
+
+	return session.userID, nil
+}
+
 func (e *Engine) Register(ctx context.Context, user *models.User, rawPassword string) error {
 	if err := ValidateUserFields(user, rawPassword); err != nil {
 		return models.ErrInvalidInputData.Wrap(err)

@@ -323,6 +323,10 @@ var (
 		Code:    "user_not_enrolled_in_course",
 		Message: "Пользователь не прикреплен к курсу",
 	}
+	ErrUserAlreadyEnrolled = &AppError{
+		Code:    "user already enrolled to course",
+		Message: "Пользователь уже прикреплен к курсу",
+	}
 )
 
 var (
@@ -403,6 +407,9 @@ var (
 var (
 	ErrDBSetAdmin = &AppError{
 		Code: "failed to set admin in database",
+	}
+	ErrDBRemoveAdmin = &AppError{
+		Code: "failed to remove admin from database",
 	}
 )
 

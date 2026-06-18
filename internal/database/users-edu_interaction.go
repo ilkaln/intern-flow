@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"database/sql"
 	"intern-flow/internal/models"
 )
 
@@ -42,14 +41,6 @@ const (
 		ON CONFLICT (course_id, user_id, user_role) 
 		DO NOTHING
 	`
-
-	// getCourseUsersQuery string = `
-	// 	SELECT u.user_id, u.username, u.password_hash, u.name, u.surname, u.role, u.email, u.registration_time
-	// 	FROM users u
-	// 	JOIN course_users cu ON u.user_id = cu.user_id
-	// 	WHERE cu.course_id = $1
-	// 	ORDER BY u.surname, u.name;
-	// `
 
 	getCourseUsersByRoleQuery string = `
 		SELECT u.user_id, u.username, u.password_hash, u.name, u.surname, u.email, u.registration_time
@@ -220,30 +211,6 @@ func (s *Storage) RemoveUserCourseRole(ctx context.Context, role *models.UserRol
 	}
 	return nil
 }
-
-func (s *Storage) UpdateUserRoleCourse(ctx context.Context, tx *sql.Tx, userID int64, role *models.UserRole) error {
-	if _, err := tx.ExecContext(ctx, updateUserRoleCourseQuery, role.CourseID, userID, role.Role); err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
-	}
-	return nil
-}
-
-// func (s *Storage) GetCourseUsers(ctx context.Context, courseID int64) ([]models.User, error) {
-// 	rows, err := s.db.QueryContext(ctx, getCourseUsersQuery, courseID)
-// 	if err != nil {
-// 		return nil, models.ErrDatabaseRequest.Wrap(err)
-// 	}
-// 	defer rows.Close()
-// 	users := make([]models.User, 0)
-// 	for rows.Next() {
-// 		var u models.User
-// 		if err := rows.Scan(&u.UserID, &u.Username, &u.PasswordHash, &u.Name, &u.Surname, &u.Email, &u.RegTime); err != nil {
-// 			return nil, models.ErrScanObject.Wrap(err)
-// 		}
-// 		users = append(users, u)
-// 	}
-// 	return users, nil
-// }
 
 func (s *Storage) GetCourseUsersByRole(ctx context.Context, courseID int64, role models.RoleType) ([]models.User, error) {
 	rows, err := s.db.QueryContext(ctx, getCourseUsersByRoleQuery, courseID, role)

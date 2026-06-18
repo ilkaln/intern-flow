@@ -90,3 +90,47 @@ func (s *Server) DownloadFileHandler(w http.ResponseWriter, r *http.Request) {
 
 	http.ServeFile(w, r, fileMetadata.StoragePath)
 }
+
+func (s *Server) GetFileMetadataHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetFileMetadataReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	fileMetadata, err := s.engine.GetFileMetadata(r.Context(), req.SessionToken, req.FileID)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetFileMetadata.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetFileMetadataResp{FileMetadata: *fileMetadata})
+}
+
+func (s *Server) GetMyFilesMetadataHandler(w http.ResponseWriter, r *http.Request) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	var req models.GetMyFilesMetadataReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		return
+	}
+
+	filesMetadata, err := s.engine.GetMyFilesMetadata(r.Context(), req.SessionToken)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrGetFileMetadata.Wrap(err))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.GetMyFilesMetadataResp{FilesMetadata: filesMetadata})
+}

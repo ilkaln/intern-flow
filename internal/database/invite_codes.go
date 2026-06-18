@@ -93,13 +93,6 @@ func (s *Storage) DeleteInviteCode(ctx context.Context, code string) error {
 	return nil
 }
 
-func (s *Storage) DeleteInviteTXCode(ctx context.Context, tx *sql.Tx, code string) error {
-	if _, err := tx.ExecContext(ctx, deleteInviteCodeQuery, code); err != nil {
-		return models.ErrDatabaseRequest.Wrap(err)
-	}
-	return nil
-}
-
 func (s *Storage) GetInviteCodesByCode(ctx context.Context, code string) (*models.InviteCode, error) {
 	var inviteCode models.InviteCode
 
@@ -182,17 +175,6 @@ func (s *Storage) GetInviteCodesByCourseID(ctx context.Context, course_id int64)
 	return inviteCodes, nil
 }
 
-func (s *Storage) LogInviteCodeActivation(ctx context.Context, tx *sql.Tx, userID int64, code string) error {
-	if _, err := tx.ExecContext(ctx, logInviteCodeActivationQuery, code, userID); err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return models.ErrAlreadyActivated
-		}
-		return models.ErrDatabaseRequest.Wrap(err)
-	}
-	return nil
-}
-
 func (s *Storage) IsInviteCode(ctx context.Context, code string) (bool, error) {
 	var exists bool
 
@@ -206,6 +188,59 @@ func (s *Storage) IsInviteCode(ctx context.Context, code string) (bool, error) {
 	return exists, nil
 }
 
+// USE
+
+func (s *Storage) logInviteCodeActivation(ctx context.Context, tx *sql.Tx, userID int64, code string) error {
+	if _, err := tx.ExecContext(ctx, logInviteCodeActivationQuery, code, userID); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return models.ErrAlreadyActivated
+		}
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+	return nil
+}
+
+func (s *Storage) isUserNotOnCourseByRoleTX(ctx context.Context, tx *sql.Tx, userID, courseID int64, role models.RoleType) error {
+	var exists bool
+
+	if err := tx.QueryRowContext(ctx, isUserOnCourseQuery, courseID, userID, role).Scan(&exists); err != nil {
+		return models.ErrScanObject.Wrap(err)
+	} else if !exists {
+		return models.ErrUserAlreadyEnrolled
+	}
+
+	return nil
+}
+
+func (s *Storage) activateInviteCode(ctx context.Context, tx *sql.Tx, code string, invite *models.InviteCode) error {
+	err := tx.QueryRowContext(ctx, activateInviteCodeQuery, code).Scan(
+		&invite.Code,
+		&invite.CourseID,
+		&invite.TargetRole,
+		&invite.ExpiresAt,
+		&invite.ActivationsLeft,
+	)
+	if err != nil {
+		return models.ErrScanObject.Wrap(err)
+	}
+	return nil
+}
+
+func (s *Storage) updateUserRoleCourse(ctx context.Context, tx *sql.Tx, userID int64, role *models.UserRole) error {
+	if _, err := tx.ExecContext(ctx, updateUserRoleCourseQuery, role.CourseID, userID, role.Role); err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+	return nil
+}
+
+func (s *Storage) deleteInviteTXCode(ctx context.Context, tx *sql.Tx, code string) error {
+	if _, err := tx.ExecContext(ctx, deleteInviteCodeQuery, code); err != nil {
+		return models.ErrDatabaseRequest.Wrap(err)
+	}
+	return nil
+}
+
 func (s *Storage) UseInviteCode(ctx context.Context, userID int64, code string) (*models.InviteCode, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -214,30 +249,27 @@ func (s *Storage) UseInviteCode(ctx context.Context, userID int64, code string) 
 
 	defer tx.Rollback()
 
-	if err := s.LogInviteCodeActivation(ctx, tx, userID, code); err != nil {
+	if err := s.logInviteCodeActivation(ctx, tx, userID, code); err != nil {
 		return nil, models.ErrLogInviteActivation.Wrap(err)
 	}
 
 	var invite models.InviteCode
 
-	err = s.db.QueryRowContext(ctx, activateInviteCodeQuery, code).Scan(
-		&invite.Code,
-		&invite.CourseID,
-		&invite.TargetRole,
-		&invite.ExpiresAt,
-		&invite.ActivationsLeft,
-	)
-	if err != nil {
-		return nil, models.ErrScanObject.Wrap(err)
+	if err := s.activateInviteCode(ctx, tx, code, &invite); err != nil {
+		return nil, err
 	}
 
 	role := models.UserRole{CourseID: invite.CourseID, Role: invite.TargetRole}
-	if err := s.UpdateUserRoleCourse(ctx, tx, userID, &role); err != nil {
+	if err := s.updateUserRoleCourse(ctx, tx, userID, &role); err != nil {
 		return nil, models.ErrUpdateRole.Wrap(err)
 	}
 
+	if err := s.isUserNotOnCourseByRoleTX(ctx, tx, userID, invite.CourseID, invite.TargetRole); err != nil {
+		return nil, err
+	}
+
 	if invite.ActivationsLeft == 0 {
-		if err := s.DeleteInviteTXCode(ctx, tx, code); err != nil {
+		if err := s.deleteInviteTXCode(ctx, tx, code); err != nil {
 			return nil, models.ErrDeleteInvite.Wrap(err)
 		}
 	}

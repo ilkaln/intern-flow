@@ -17,9 +17,24 @@ func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var createTaskReq models.CreateTaskReq
-	if err := json.NewDecoder(r.Body).Decode(&createTaskReq); err != nil {
+
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&createTaskReq); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(createTaskReq), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(createTaskReq), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(createTaskReq)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(createTaskReq), missing, nil)))
 		return
 	}
 
@@ -64,9 +79,23 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var updateTaskReq models.UpdateTaskReq
-	if err := json.NewDecoder(r.Body).Decode(&updateTaskReq); err != nil {
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&updateTaskReq); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(updateTaskReq), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(updateTaskReq), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(updateTaskReq)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(updateTaskReq), missing, nil)))
 		return
 	}
 
@@ -112,9 +141,24 @@ func (s *Server) GetTaskHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var req models.GetEDUReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(req), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(req), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(req)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(req), missing, nil)))
 		return
 	}
 
@@ -150,9 +194,24 @@ func (s *Server) GetTaskInfoHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var req models.GetEDUReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(req), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(req), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(req)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(req), missing, nil)))
 		return
 	}
 
@@ -179,9 +238,23 @@ func (s *Server) DeleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var req models.DeleteTaskReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(req), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(req), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(req)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(req), missing, nil)))
 		return
 	}
 
@@ -202,9 +275,23 @@ func (s *Server) CreateTrackHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var createTrackReq models.CreateTrackReq
-	if err := json.NewDecoder(r.Body).Decode(&createTrackReq); err != nil {
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&createTrackReq); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(createTrackReq), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(createTrackReq), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(createTrackReq)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(createTrackReq), missing, nil)))
 		return
 	}
 
@@ -251,9 +338,24 @@ func (s *Server) UpdateTrackHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var updateTrackReq models.UpdateTrackReq
-	if err := json.NewDecoder(r.Body).Decode(&updateTrackReq); err != nil {
+
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&updateTrackReq); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(updateTrackReq), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(updateTrackReq), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(updateTrackReq)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(updateTrackReq), missing, nil)))
 		return
 	}
 
@@ -302,9 +404,24 @@ func (s *Server) GetTrackHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var req models.GetEDUReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(req), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(req), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(req)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(req), missing, nil)))
 		return
 	}
 
@@ -334,9 +451,24 @@ func (s *Server) DeleteTrackHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var req models.DeleteTrackReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrBadRequest.Wrap(err))
+		if field := GetExtraField(err.Error()); field != nil {
+			json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(nil, BuildFieldsComment(GetExpectedFields(req), nil, field)))
+			return
+		}
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(err, BuildFieldsComment(GetExpectedFields(req), nil, nil)))
+		return
+	}
+
+	missing := ValidateMissingFields(req)
+	if len(missing) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(models.ErrBadRequest.WrapWithComment(models.ErrFieldsMismatch, BuildFieldsComment(GetExpectedFields(req), missing, nil)))
 		return
 	}
 

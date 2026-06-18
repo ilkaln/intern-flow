@@ -19,7 +19,7 @@ var (
 	}
 
 	ErrGetFileMetadata = &AppError{
-		Code: "failed_getting_file",
+		Code: "failed to get file metadata",
 	}
 
 	ErrGetFileNamesByIDs = &AppError{

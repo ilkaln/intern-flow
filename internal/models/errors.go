@@ -46,7 +46,10 @@ func (e *AppError) Wrap(subErr error) error {
 
 func (e *AppError) WrapWithComment(subErr error, comment string) error {
 	if subErr == nil {
-		return e
+		return &AppError{
+			Code:    fmt.Sprintf("%s (%s)", e.Code, comment),
+			Message: e.Message,
+		}
 	}
 
 	var subCode string
